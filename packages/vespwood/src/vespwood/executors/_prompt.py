@@ -118,7 +118,6 @@ class _Prompt(Message):
                                 raise MissingStructureError(tool["structure"])
                         else:
                             structure = PromptStructure.load_from_dict(uuid.uuid5(uuid.UUID(prompt_unit.id), "tool" + tool["name"]), tool["structure"])
-
                         _tool = PromptTool(
                             structure=structure,
                             executor=executor,

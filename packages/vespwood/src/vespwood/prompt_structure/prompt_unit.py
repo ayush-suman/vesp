@@ -77,6 +77,7 @@ class PromptUnit(Message):
 
         params = data.get("params")
         schema = data.get("schema")
+        print(data.get("tools"))
         tools = data.get("tools")
         hooks = data.get("hooks")
         validators = data.get("validators")
@@ -173,6 +174,7 @@ class PromptUnit(Message):
                             _hook["structure"] = format_map(hook["structure"], prompt_mapping)
                         else:
                             _hook["structure"] = hook["structure"]
+                    _hook.update({k: v for k, v in hook.items() if k not in ("name, args", "structure")})
                     hooks.append(_hook)
             prompt._hooks = hooks
         if prompt._tools:
@@ -193,6 +195,7 @@ class PromptUnit(Message):
                             _tool["structure"] = format_map(tool["structure"], prompt_mapping)
                         else:
                             _tool["structure"] = tool["structure"]
+                    _tool.update({k: v for k, v in tool.items() if k not in ("name, args", "structure")})
                     tools.append(_tool)
             prompt._tools = tools
                         
