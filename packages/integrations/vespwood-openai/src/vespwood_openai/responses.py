@@ -22,7 +22,7 @@ def _openai_response_msg_converter(prompt: Message):
     if isinstance(prompt.content, Structured):
         return {
             "role": "developer" if prompt.role == "system" else prompt.role,
-            "content": [{"type": t, "text": json.dumps(block)}]
+            "content": [{"type": t, "text": json.dumps(prompt.content)}]
         }
     else:
         for block in prompt.content:

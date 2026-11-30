@@ -102,7 +102,7 @@ def prompttool(
             retry_with_delay=retry_with_delay,
             **executor_args
         )
-        return PromptTool[..., O](to_prompt_structure(prompt_structure), _executor, schema, output=output_callback, name=name, description=description, schema=schema)
+        return PromptTool[..., O](to_prompt_structure(prompt_structure), _executor, schema, output=output_callback, name=name, description=description)
     return wrapper
 
 
