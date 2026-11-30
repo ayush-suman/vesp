@@ -19,7 +19,7 @@ from .matchables.expression import Expression
 
 from .hook import hook, Hook
 from .prompt_hook import PromptHook, prompthook
-from .validator import Validator, validator, ValidatorType, ValidatorTypeOptions, MergeStrategy, merge_strategy, discard_all, discard_invalid
+from .validator import Validator, validator, ValidatorType, ValidatorTypeOptions, MergeStrategy, merge_strategy, discard_all, discard_invalid, replace_with_new
 from .interceptor import interceptor, Interceptor
 from .matchables.logic import Logic
 from .prompt_mapping import PromptMapping
@@ -112,6 +112,7 @@ __all__ = [
     "merge_strategy",
     "discard_all", 
     "discard_invalid",
+    "replace_with_new",
 
     "interceptor",
     "Interceptor",
