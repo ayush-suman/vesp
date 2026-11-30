@@ -24,7 +24,7 @@ def _openai_chat_completion_msg_converter(message: Message) -> list[dict[str, An
     if isinstance(message.content, Structured):
         return {
             "role": message.role,
-            "content": json.dumps(block)
+            "content": json.dumps(message.content)
         }
     
     msgs = []
