@@ -4,7 +4,7 @@ from vespwood_generator import Block
 
 
 class ValidationError(Exception):
-    def __init__(self, invalid_blocks: list[Block], **args):
+    def __init__(self, invalid_blocks: list[Block] = [], **args):
         self._invalid_blocks = invalid_blocks
         self._format_args = args
         super().__init__("Validator failed for blocks", self._invalid_blocks)

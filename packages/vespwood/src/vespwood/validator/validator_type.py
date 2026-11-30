@@ -23,3 +23,5 @@ class ValidatorTypeOptions:
         params = ["errors"],
         merge_strategy = discard_invalid
     )
+
+    
