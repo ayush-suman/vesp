@@ -137,8 +137,8 @@ class AsyncExecutor(Executor):
                         awaited_prompt.tag
                     )
 
-                    async def get_valid_response(msgs: list[Message], prompt: _Prompt) -> Message:
-                        response = await generator.get_response(
+                    async def get_valid_response(msgs: list[Message], prompt: _Prompt, response: Message | None = None, merge: Callable[[Message, Message], Message] = lambda _, new: new) -> Message:
+                        new_response = await generator.get_response(
                             msgs, 
                             args, 
                             prompt.schema, 
@@ -148,6 +148,8 @@ class AsyncExecutor(Executor):
                             self._retry_with_delay
                         )
 
+                        response = merge(response, new_response) if response else new_response
+
                         error = await prompt.load_message(response, args)
                         if error:
                             validator_message, merge, validator = error
@@ -155,9 +157,8 @@ class AsyncExecutor(Executor):
                             callbacks = list(map(lambda i: i.on_validation_error_callback, interceptors))
                             await invoke_funcs(callbacks, session_id, prompt.id, validator, response, validator_message)
 
-                            new_response = await get_valid_response(msgs + [response, validator_message], prompt)
-                            response = merge(response, new_response)
-
+                            response = await get_valid_response(msgs + [response, validator_message], prompt, response, merge)
+                        
                         return response
 
                     valid_response = await get_valid_response(messages, awaited_prompt)
