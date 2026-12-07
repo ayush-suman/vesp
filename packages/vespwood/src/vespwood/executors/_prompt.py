@@ -75,16 +75,16 @@ class _Prompt(Message):
         structures: list[PromptStructure] = [],
         
     ) -> _Prompt:
-        schemas: dict[str, Schema] = { s.name: s for s in schemas }
-        tools: dict[str, Tool] = { t.name: t for t in tools }
-        hooks: dict[str, Hook] = { h.name: h for h in hooks }
-        validators: dict[str, Validator] = { v.name: v for v in validators}
+        schemas_map: dict[str, Schema] = { s.name: s for s in schemas }
+        tools_map: dict[str, Tool] = { t.name: t for t in tools }
+        hooks_map: dict[str, Hook] = { h.name: h for h in hooks }
+        validators_map: dict[str, Validator] = { v.name: v for v in validators}
         structures_map = { s.name: s for s in structures }
         
         _schema: Schema | None = None
         if prompt_unit.schema:
             if isinstance(prompt_unit.schema, str):
-                _schema = schemas[prompt_unit.schema]
+                _schema = schemas_map[prompt_unit.schema]
                 if _schema is None:
                     raise MissingSchemaError(prompt_unit.schema)
             else:
@@ -105,7 +105,7 @@ class _Prompt(Message):
             for tool in prompt_unit.tools or []:
                 _tool: Tool | None = None
                 if isinstance(tool, str):
-                    _tool = tools.get(tool)
+                    _tool = tools_map.get(tool)
                     if _tool is None:
                         _missing_tools.append(tool)
                         continue
@@ -132,7 +132,7 @@ class _Prompt(Message):
                             )
                         )
                     else:
-                        _tool = tools.get(tool["name"])
+                        _tool = tools_map.get(tool["name"])
                         if _tool is None:
                             _missing_tools.append(tool["name"])
                             continue
@@ -152,12 +152,12 @@ class _Prompt(Message):
 
         _hooks: list[Hook] = []
         _hooks_args = {}
-        if hooks:
+        if prompt_unit.hooks:
             _missing_hooks = []
-            for hook in prompt_unit.hooks or []:
+            for hook in prompt_unit.hooks:
                 _hook: Hook | None = None
                 if isinstance(hook, str):
-                    _hook = hooks.get(hook)
+                    _hook = hooks_map.get(hook)
                     if _hook is None:
                         _missing_hooks.append(hook)
                         continue
@@ -184,7 +184,7 @@ class _Prompt(Message):
                             )
                         )
                     else:
-                        _hook = hooks.get(hook["name"])
+                        _hook = hooks_map.get(hook["name"])
                         if _hook is None:
                             _missing_hooks.append(hook["name"])
                             continue
@@ -196,17 +196,17 @@ class _Prompt(Message):
 
         _validators: list[Validator] = []
         _validators_args = {}
-        if validators:
+        if prompt_unit.validators:
             _missing_validators = []
-            for validator in prompt_unit.validators or []:
+            for validator in prompt_unit.validators:
                 _validator = None
                 if isinstance(validator, str):
-                    _validator = validators.get(validator)
+                    _validator = validators_map.get(validator)
                     if _validator is None:
                         _missing_validators.append(validator)
                         continue
                 elif isinstance(validator, dict):
-                    _validator = validators.get(validator["name"])
+                    _validator = validators_map.get(validator["name"])
                     if _validator is None:
                         _missing_validators.append(validator["name"])
                         continue
@@ -233,6 +233,7 @@ class _Prompt(Message):
     
 
     def copy(self) -> _Prompt:
+        print("Copying prompt", self._tools)
         return _Prompt(
             self._id,
             role=self._role, 
@@ -308,11 +309,12 @@ class _Prompt(Message):
     async def _invoke_tools(self, generator_factory: Callable[[], Generator], args: dict[str, Any], interceptors: list[Interceptor] = []) -> dict[str, Any]:
         new_args = {}
         tasks = []
-        _tool_map = None
+        print(self._tools)
+        _tool_map = { t.name: t for t in self._tools }
+        print(_tool_map)
         for block in self.content:
             if isinstance(block, ToolCall) and block.result is None:
                 # TODO: Decide whether to store tools as list or dict
-                _tool_map = _tool_map or { t.name: t for t in self._tools }
                 tool = _tool_map.get(block.name)
                 if tool is None:
                     raise MissingToolError(block.name)
@@ -351,6 +353,7 @@ class _Prompt(Message):
                     new_args.update({self._saves[key]: get_arg(payload, key)})
         if self.is_tagged:
             if isinstance(self.content, Structured):
+                print("Adding ", self.content, "for tag", self.tag)
                 new_args.update({ self.tag: self.content })
             else:
                 content = [block.json if isinstance(block, ToolCall) else block for block in self.content]

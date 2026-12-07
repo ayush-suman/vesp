@@ -12,6 +12,7 @@ from vespwood import (
     Block, File, Image, Structured, ToolCall, Thinking,
     Message, Tag,
     GeneratorClass, Generator, AsyncExecutor,
+    PromptStructure, MessageList,
     Schematic, schema, Schema, tool, Tool, hook, Hook, hooktool, HookTool, interceptor, Interceptor, validator, Validator,
     HookObject, HooksList, Params, Role, Saves, SchemaObject, SchemaInfo, ToolObject, ToolsList, ValidatorsList
 )

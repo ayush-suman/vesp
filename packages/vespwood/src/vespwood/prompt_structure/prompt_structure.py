@@ -747,8 +747,6 @@ class PromptStructure:
                 if index not in while_snapshots:
                     while_snapshots[index] = case_data
 
-                print("extras", extras)
-
                 if awaited_prompt: return messages, awaited_prompt
                 index += 1
                 prompt_list = indexed(prompt_structure.prompt_list, index)

@@ -111,6 +111,7 @@ class AsyncExecutor(Executor):
 
         while awaited_prompt:    
             try:
+                print(awaited_prompt.tools)
                 awaited_prompt = _Prompt.from_prompt_unit(
                     awaited_prompt,
                     executor=self,
@@ -154,7 +155,7 @@ class AsyncExecutor(Executor):
                             callbacks = list(map(lambda i: i.on_validation_error_callback, interceptors))
                             await invoke_funcs(callbacks, session_id, prompt.id, validator, response, validator_message)
 
-                            new_response = await get_valid_response(messages + [response, validator_message], prompt)
+                            new_response = await get_valid_response(msgs + [response, validator_message], prompt)
                             response = merge(response, new_response)
 
                         return response
@@ -212,10 +213,10 @@ class AsyncExecutor(Executor):
         args: dict[str, Any], 
         generator_factory: Callable[[], Generator],
         *, 
-        extras: dict[str, Any] = {},
+        extras: dict[str, Any] | None = None,
         interceptors: Sequence[Interceptor] = ()
     ) -> Run:
-        
+        print("Extras", extras)
         if prompt_structure.params:
             params = set(map(lambda p: p if isinstance(p, str) else list(p)[0], prompt_structure.params))
             if diff := params - set(args):
