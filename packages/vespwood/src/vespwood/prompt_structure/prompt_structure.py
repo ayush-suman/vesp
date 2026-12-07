@@ -608,6 +608,7 @@ class PromptStructure:
     def indexed(self, idx: int) -> "PromptStructure":
         new_self = self.copy()
         new_self.prompt_list.clear()
+        new_self._id = uuid.uuid5(self._id, str(idx))
         for prompt in self.prompt_list:
             new_self.prompt_list.append(prompt.indexed(idx))
         if new_self.else_list: 

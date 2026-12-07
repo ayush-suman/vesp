@@ -109,6 +109,7 @@ class PromptUnit(Message):
         
 
     def indexed(self, idx) -> Self:
+        
         indexed_msg = super().indexed(idx)
         self = PromptUnit(
             indexed_msg._id, 

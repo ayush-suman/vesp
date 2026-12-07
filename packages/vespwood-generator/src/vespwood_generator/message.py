@@ -51,7 +51,7 @@ class Message:
         new_message._content = self._content.copy()
         return new_message
 
-    def indexed(self, idx: int) -> Self:
+    def indexed(self, idx: int) -> Message:
         self = self.copy()
         self._id = uuid.uuid5(self._id, str(idx))
         return self
