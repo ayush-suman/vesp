@@ -94,36 +94,38 @@ class OpenAIResponsesGenerator(Generator):
             ]
         
         try:
-            response = await self._model.responses.create(
+            async with self._model.responses.stream(
                 model=self.model_name,
                 input=prompts,
                 tools=openai_tools,
                 text={"format": output_format},
                 store=False
-            )
-            # Unfinished Response
-            # if response.stop_reason == "max_tokens" or response.stop_reason == "model_context_window_exceeded":
-            #     print("Output token limit exceeded. Continuing generation...")
-            #     raise MaxTokenLimitError(assistant_response)
-            
-            # Tool Call
-            r = Message("assistant")
-            for message in response.output:
-                if message.type == "message":
-                    if schema:
-                        text = message.model_dump()["content"][0]["text"]
-                        return Message("assistant", Structured(text))
-                    else:
-                        for block in message.content:
-                            if block.type == "output_text":
-                                r.append(block.text)
-                elif message.type == "function_call":
-                    r.append(ToolCall(id=message.id, name= message.name, arguments=json.loads(message.arguments)))
-                elif message.type == "reasoning":
-                    r.append(Thinking(message.encrypted_content, message.id, [part.text for part in message.summary]))
-                    ...
+            ) as m:
+                response = await m.get_final_response()
+                
+                # Unfinished Response
+                # if response.stop_reason == "max_tokens" or response.stop_reason == "model_context_window_exceeded":
+                #     print("Output token limit exceeded. Continuing generation...")
+                #     raise MaxTokenLimitError(assistant_response)
+                
+                # Tool Call
+                r = Message("assistant")
+                for message in response.output:
+                    if message.type == "message":
+                        if schema:
+                            text = message.model_dump()["content"][0]["text"]
+                            return Message("assistant", Structured(text))
+                        else:
+                            for block in message.content:
+                                if block.type == "output_text":
+                                    r.append(block.text)
+                    elif message.type == "function_call":
+                        r.append(ToolCall(id=message.id, name= message.name, arguments=json.loads(message.arguments)))
+                    elif message.type == "reasoning":
+                        r.append(Thinking(message.encrypted_content, message.id, [part.text for part in message.summary]))
+                        ...
 
-            return r
+                return r
         
         except OpenAIRateLimitError:
             raise RateLimitError()

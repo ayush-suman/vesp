@@ -112,7 +112,7 @@ class AnthropicMessagesGenerator(Generator):
                 
         
         try:
-            message = await self._model.beta.messages.create(
+            async with self._model.beta.messages.stream(
                 max_tokens=128000,
                 model=self.model_name,
                 messages=prompts,
@@ -123,38 +123,40 @@ class AnthropicMessagesGenerator(Generator):
                     "type": "adaptive",
                     "block_binding": {"prefix_mismatch_behavior": "drop_block"},
                 }
-            )
+            ) as m:
 
-            # Refusal
-            if message.stop_reason == "refusal":
-                raise StopGeneration(f"Anthropic model {self.model_name} refused to respond to this request")
-            
-            # Structured
-            if schema:
-                try:
-                    return Message("assistant", Structured(json.loads("".join([block.text for block in message.content if block.type=="text"]))))
-                except Exception as e:
-                    print("\n\n**Failed to parse response as JSON**\nblock: \n\n", block.text)
-                    raise e
+                message = await m.get_final_message()
+
+                # Refusal
+                if message.stop_reason == "refusal":
+                    raise StopGeneration(f"Anthropic model {self.model_name} refused to respond to this request")
                 
-            response = Message("assistant")
-            for block in message.content:
-                if block.type == "text":
-                    response.append(block.text)
-                elif block.type == "tool_use":
-                    response.append(ToolCall(id=block.id, name=block.name, arguments=block.input))
-                elif block.type == "thinking":
-                    response.append(Thinking(block.signature, summary=block.thinking))
-                elif block.type == "redacted_thinking":
-                    # TODO:
-                    ...
+                # Structured
+                if schema:
+                    try:
+                        return Message("assistant", Structured(json.loads("".join([block.text for block in message.content if block.type=="text"]))))
+                    except Exception as e:
+                        print("\n\n**Failed to parse response as JSON**\nblock: \n\n", block.text)
+                        raise e
+                    
+                response = Message("assistant")
+                for block in message.content:
+                    if block.type == "text":
+                        response.append(block.text)
+                    elif block.type == "tool_use":
+                        response.append(ToolCall(id=block.id, name=block.name, arguments=block.input))
+                    elif block.type == "thinking":
+                        response.append(Thinking(block.signature, summary=block.thinking))
+                    elif block.type == "redacted_thinking":
+                        # TODO:
+                        ...
 
-            # Unfinished Response
-            if message.stop_reason == "max_tokens" or message.stop_reason == "model_context_window_exceeded":
-                print("Output token limit exceeded. Continuing generation...")
-                raise MaxTokenLimitError(response.content)
+                # Unfinished Response
+                if message.stop_reason == "max_tokens" or message.stop_reason == "model_context_window_exceeded":
+                    print("Output token limit exceeded. Continuing generation...")
+                    raise MaxTokenLimitError(response.content)
 
-            return response
+                return response
         
         except AnthropicRateLimitError as e:
             print("Error", e)

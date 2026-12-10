@@ -97,34 +97,35 @@ class OpenAIChatCompletionGenerator(Generator):
         } for tool in tools]
 
         try:
-            response = await self._model.chat.completions.create(
+            async with self._model.chat.completions.stream(
                 model=self.model_name, 
                 messages=prompts, 
                 response_format=response_format,
                 tools=tools_schema,
-            )
+            ) as m:
+                response = await m.get_final_completion()
 
-            # Refusal
-            if response.choices[0].message.refusal:
-                raise StopGeneration(response.choices[0].message.refusal)
+                # Refusal
+                if response.choices[0].message.refusal:
+                    raise StopGeneration(response.choices[0].message.refusal)
 
-            # Tool Call
-            if response.choices[0].finish_reason == "tool_calls":
-                blocks = [ToolCall(id=tool.id, name=tool.function.name, arguments=json.loads(tool.function.arguments)) for tool in response.choices[0].message.tool_calls]
-                if text := response.choices[0].message.content:
-                    blocks = [text, *blocks]
-                return Message("assistant", blocks)
+                # Tool Call
+                if response.choices[0].finish_reason == "tool_calls":
+                    blocks = [ToolCall(id=tool.id, name=tool.function.name, arguments=json.loads(tool.function.arguments)) for tool in response.choices[0].message.tool_calls]
+                    if text := response.choices[0].message.content:
+                        blocks = [text, *blocks]
+                    return Message("assistant", blocks)
+                    
+                # Unfinished Response
+                elif response.choices[0].finish_reason == "length":
+                    raise MaxTokenLimitError(response.choices[0].message.content)
                 
-            # Unfinished Response
-            elif response.choices[0].finish_reason == "length":
-                raise MaxTokenLimitError(response.choices[0].message.content)
-            
-            # Structured Response
-            if schema:
-                return Message("assistant", Structured(response.choices[0].message.content))
-            
-            # Content
-            return Message("assistant", response.choices[0].message.content)
+                # Structured Response
+                if schema:
+                    return Message("assistant", Structured(response.choices[0].message.content))
+                
+                # Content
+                return Message("assistant", response.choices[0].message.content)
         
         except OpenAIRateLimitError as e:
             raise RateLimitError()
