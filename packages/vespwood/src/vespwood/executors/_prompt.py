@@ -297,7 +297,11 @@ class _Prompt(Message):
         for hook in self.hooks:
             if isinstance(hook, PromptHook) and not hook.has_executor:
                 hook = partial(hook, generator_factory, interceptors)
-            combined_args = args | self._hooks_args.get(hook.name, {})
+            hook_args = self._hooks_args.get(hook.name, {})
+            constructed_args = {}
+            for k, v in hook_args.items():
+                constructed_args[k] = v.get("value") if isinstance(v, dict) else args.get(v)
+            combined_args = args | constructed_args
             hook = hook.suppliment(**combined_args)
             returned_args = await hook(self)
             if returned_args: 
@@ -318,7 +322,11 @@ class _Prompt(Message):
                 tool = _tool_map.get(block.name)
                 if tool is None:
                     raise MissingToolError(block.name)
-                combined_args = block.arguments | self._tools_args.get(tool.name, {})
+                tool_args = self._tools_args.get(tool.name, {})
+                constructed_args = {}
+                for k, v in tool_args.items():
+                    constructed_args[k] = v.get("value") if isinstance(v, dict) else args.get(v)
+                combined_args = block.arguments | constructed_args
                 # Calling Hook Part
                 if isinstance(tool, HookTool):
                     merged_args = args | combined_args
