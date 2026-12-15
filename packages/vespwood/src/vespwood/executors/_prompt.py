@@ -244,7 +244,8 @@ class _Prompt(Message):
             hooks=self._hooks.copy() if self._hooks else None,
             validators=self._validators.copy() if self._validators else None,
             saves=self._saves.copy() if self._saves else None,
-            tag=self._tag.copy() if self._tag else None
+            tag=self._tag.copy() if self._tag else None,
+
         )
     
     def __copy__(self) -> _Prompt:

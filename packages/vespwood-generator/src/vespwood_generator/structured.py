@@ -4,9 +4,14 @@ from typing import Any
 
 
 class Structured(dict[str, Any]):
-    def __init__(self, data: str | dict):
+    def __init__(self, data: str | dict, *, static: bool = False):
         if isinstance(data, str): super().__init__(json.loads(data))
         else: super().__init__(data)
+        self._static = static
+
+    @property
+    def static(self) -> bool:
+        return self._static
 
 
     def __getitem__(self, key: str):

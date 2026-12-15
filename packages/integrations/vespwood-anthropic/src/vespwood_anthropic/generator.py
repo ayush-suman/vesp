@@ -14,6 +14,7 @@ from vespwood_generator import (
     MaxTokenLimitError, 
     StopGeneration
 )
+from vespwood_generator.blocks.text import Text
 from vespwood_generator.blocks.thinking import Thinking
 from vespwood_generator.structured import Structured
 
@@ -23,16 +24,19 @@ def _anthropic_messages_msg_converter(prompt: Message) -> list[dict[str, Any]]:
     msgs = []
     content = []
     if isinstance(prompt.content, Structured):
+        block = {
+            "type": "text", 
+            "text": json.dumps(block)
+        }
+        if prompt.content.static:
+            block["cache_control"] = {"type": "ephemeral"}
         return {
             "role": "user" if prompt._role != "assistant" else "assistant",
-            "content": [{
-                "type": "text", 
-                "text": json.dumps(block)
-            }]
+            "content": [block],
         }
 
     for block in prompt.content:
-        if isinstance(block, str):
+        if isinstance(block, Text):
             content.append({"type": "text", "text": block})
         elif isinstance(block, ToolCall):
             content.append({
@@ -47,6 +51,8 @@ def _anthropic_messages_msg_converter(prompt: Message) -> list[dict[str, Any]]:
                 "thinking": "\n".join(block.summary),
                 "signature": block.signature
             })
+        if block.static:
+            content[-1]["cache_control"] = {"type": "ephemeral"}
         
     msgs.append({
         "role": "user" if prompt._role != "assistant" else "assistant",
@@ -62,6 +68,8 @@ def _anthropic_messages_msg_converter(prompt: Message) -> list[dict[str, Any]]:
                 "tool_use_id": tool.id,
                 "content": json.dumps(tool.result)
             })
+            if tool.static:
+                content[-1]["cache_control"] = {"type": "ephemeral"}
         msgs.append({
             "role": "user",
             "content": content

@@ -28,11 +28,16 @@ class ToolCall:
     def result(self) -> Any:
         return self._result
 
-    def __init__(self, *, id: str | None = None, name: str, arguments: dict[str, Any], result: Any = None):
+    def __init__(self, *, id: str | None = None, name: str, arguments: dict[str, Any], result: Any = None, static: bool = False):
         self._id = id
         self._name = name
         self._arguments = arguments
         self._result = result
+        self._static = static
+        
+    @property
+    def static(self) -> bool:
+        return self._static
 
 
     def add_result(self, result: Any):

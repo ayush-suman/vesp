@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 class Thinking:
-    def __init__(self, signature: str, id: str | None = None, summary: list[str] | str = []):
+    def __init__(self, signature: str, id: str | None = None, summary: list[str] | str = [], *, static: bool = False):
         self._id = id
         self._summary = summary if isinstance(summary, list) else [summary]
         self._signature = signature
+        self._static = static
+        
+    @property
+    def static(self) -> bool:
+        return self._static
 
     @property
     def id(self) -> str | None:

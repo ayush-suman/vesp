@@ -12,6 +12,7 @@ from vespwood.types.schema import SchemaInfo
 from vespwood.types.tools import ToolsList
 from vespwood.types.validators import ValidatorsList
 from vespwood_generator.blocks import Block, Image, File, ToolCall
+from vespwood_generator.blocks.text import Text
 from vespwood_generator.structured import Structured
 from vespwood_generator.message import Message
 from vespwood_generator.types.role import Role
@@ -25,14 +26,15 @@ class PromptUnit(Message):
         id: uuid.UUID,
         *,
         role: Role, 
-        content: Block | list[Block] | Structured | None = None, 
+        content: str | Block | list[str | Block] | Structured | None = None, 
         params: Params | None = None, 
         schema: SchemaInfo | None = None, 
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
         saves: Saves | None = None,
-        tag: str | None = None
+        tag: str | None = None,
+        static: bool = False
     ):
         self._id: uuid.UUID = id
         self._params: Params | None = params
@@ -41,8 +43,8 @@ class PromptUnit(Message):
         self._hooks: HooksList | None = hooks
         self._validators: ValidatorsList | None = validators
         self._saves: Saves | None = saves
-        self._tag: Tag | None = Tag(tag) if tag else None
-        super().__init__(role, content)
+        self._tag: Tag | None = Tag(tag) if tag else None 
+        super().__init__(role, content, static)
 
 
     @classmethod
@@ -51,14 +53,16 @@ class PromptUnit(Message):
             if isinstance(content, str):
                 return content.strip()
             elif isinstance(content, dict):
+                if "text" in content:
+                    return Text(content["text"], static=content.get("static", False))
                 if "image" in content:
-                    return Image(**content["image"])
+                    return Image(**content["image"], static=content.get("static", False))
                 elif "file" in content:
-                    return File(**content["file"])
+                    return File(**content["file"], static=content.get("static", False))
                 elif "structured" in content:
                     return content["structured"]  
                 elif "tool" in content:
-                    return ToolCall(**content["tool"])
+                    return ToolCall(**content["tool"], static=content.get("static", False))
         
         role = None
         content = None
@@ -98,18 +102,22 @@ class PromptUnit(Message):
         return prompt
 
     
-    def update_content(self, content: Block | list[Block] | Structured):
+    def update_content(self, content: str | Block | list[str | Block] | Structured | None):
         if content is None:
             self._content = None
-        elif isinstance(content, (str, ToolCall, Image, File)):
+        if isinstance(content, str):
+            content = Text(content)
+        if isinstance(content, (Text, ToolCall, Image, File)):
+            if isinstance(content, str):
+                content = Text(content)
             self._content = [content]
-        elif isinstance(content, (Structured, list)):
-            print("Updating Content", content, "for prompt id", self.id)
+        elif isinstance(content, Structured):
             self._content = content
+        elif isinstance(content, list):
+            self._content = [Text(c) if isinstance(c, str) else c for c in content]
         
 
     def indexed(self, idx) -> Self:
-        
         indexed_msg = super().indexed(idx)
         self = PromptUnit(
             indexed_msg._id, 

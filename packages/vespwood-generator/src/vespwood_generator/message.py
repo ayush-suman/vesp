@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Any, Self
 import uuid
 from vespwood_generator.blocks import Block, ToolCall, Image, File
+from vespwood_generator.blocks.text import Text
 from vespwood_generator.structured import Structured
 from vespwood_generator.types import Role
 
@@ -17,14 +18,20 @@ class Message:
 
     def __init__(self, 
         role: Role, 
-        content: Block | list[Block] | Structured | None = None
+        content: str | Block | list[str | Block] | Structured | None = None
     ):
         self._role = role
         self._content: list[Block] | Structured = []
-        if isinstance(content, (str, ToolCall, Image, File)):
+        if isinstance(content, str):
+            content = Text(content)
+        if isinstance(content, (Text, ToolCall, Image, File)):
+            if isinstance(content, str):
+                content = Text(content)
             self._content = [content]
-        elif isinstance(content, (Structured, list)):
+        elif isinstance(content, Structured):
             self._content = content
+        elif isinstance(content, list):
+            self._content = [Text(c) if isinstance(c, str) else c for c in content]
              
     @property
     def role(self) -> Role:
@@ -47,9 +54,7 @@ class Message:
         for block in content: self.append(block)
 
     def copy(self) -> Message:
-        new_message = Message(self._role)
-        new_message._content = self._content.copy()
-        return new_message
+        return Message(self._role, self._content.copy(), self._static)
 
     def indexed(self, idx: int) -> Message:
         self = self.copy()

@@ -1,4 +1,5 @@
 from .blocks import (
+    Text,
     File,
     Image,
     ToolCall,
@@ -53,6 +54,7 @@ __all__ = [
 
     "Image",
     "File",
+    "Text",
     "ToolCall",
     "Thinking",
     "Block",
