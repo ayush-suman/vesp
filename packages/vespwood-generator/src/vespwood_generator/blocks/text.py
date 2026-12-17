@@ -1,9 +1,18 @@
-class Text(str):
-    def __new__(cls, object, encoding = "utf-8", errors = "strict", *, static: bool = False):
-        self = super().__new__(object, encoding, errors)
+from __future__ import annotations
+from typing import Any
+
+from vespwood_generator.blocks.block import Block
+
+
+class Text(Block):
+    __slots__ = "_text"
+    def __init__(self, text: str, *, static: bool = False):
+        self._text = text
         self._static = static
-        return self
-    
+
     @property
-    def static(self) -> bool:
-        return self._static
+    def text(self) -> str:
+        return self._text    
+
+    def copy(self) -> Text:
+        return Text(self.text, static=self.static)

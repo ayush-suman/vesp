@@ -4,18 +4,17 @@ from typing import overload
 from vespwood_generator import Generator, message_converter, Message, Structured, ToolCall, Schema, Tool
 import json
 
+from vespwood_generator.blocks.text import Text
+
 
 @message_converter
 def _google_genai_message_converter(prompt: Message):
     parts = []
-    if isinstance(prompt.content, Structured):
-        parts.append(Part(text=json.dumps(block)))
-    else:
-        for block in prompt.content:
-            if isinstance(block, str):
-                parts.append(Part(text=block))
-            elif isinstance(block, ToolCall):
-                parts.append(Part(function_call=FunctionCall(id=block.id, name=block.name, args=block.arguments)))
+    for block in prompt.content:
+        if isinstance(block, str):
+            parts.append(Part(text=block))
+        elif isinstance(block, ToolCall):
+            parts.append(Part(function_call=FunctionCall(id=block.id, name=block.name, args=block.arguments)))
 
     contents = [Content(parts=parts, role="user" if prompt.role != "assistant" else "model")]
 
@@ -69,19 +68,16 @@ class GoogleGenAIGenerator(Generator):
                 response_json_schema=schema.schema if schema else None
             )
         )
-
-        if schema:
-            return Message(Structured(output.text))
         
-        response = Message([])
+        content = []
         content = output.candidates[0].content
         for part in content.parts:
             if part.text:
-                response.append(part.text)
+                content.append(Text(part.text))
             elif f:=part.function_call:
-                response.append(ToolCall(id=f.id, name=f.name, arguments=f.args))
-            
-        return response
+                content.append(ToolCall(id=f.id, name=f.name, arguments=f.args))
+        
+        return Message("assistant", content)
 
 
 

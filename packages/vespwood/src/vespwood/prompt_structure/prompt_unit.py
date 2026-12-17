@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import Self
+from enum import Enum
+from typing import Any, Self, overload
 import uuid
 
 from vespwood._utils import format_map
@@ -11,22 +12,52 @@ from vespwood.types.saves import Saves
 from vespwood.types.schema import SchemaInfo
 from vespwood.types.tools import ToolsList
 from vespwood.types.validators import ValidatorsList
-from vespwood_generator.blocks import Block, Image, File, ToolCall
-from vespwood_generator.blocks.text import Text
-from vespwood_generator.structured import Structured
+from vespwood_generator.blocks import Block, Text, Image, File, ToolCall, Thinking
 from vespwood_generator.message import Message
 from vespwood_generator.types.role import Role
 
+class AwaitedType(Enum):
+    REQUIRE_TOOL_RESULT = 1
+    REQUIRE_CONTENT = 2
 
-class PromptUnit(Message):
-    __slots__ = "_id", "_tag", "_params", "_schema", "_tools", "_hooks", "_validators", "_saves"
+
+@overload
+def block_from_dict(content: str, *, static: bool = False) -> Text: ...
+@overload
+def block_from_dict(content: dict, *, static: bool = False) -> Block: ...
+def block_from_dict(content: str | dict, *, static: bool = False) -> Text | Block:
+    if isinstance(content, str):
+        return Text(content.strip(), static=static)
+    elif isinstance(content, dict):
+        if "text" in content:
+            return Text(content["text"], static=content.get("static", static))
+        if "image" in content:
+            return Image(**content["image"], static=content.get("static", static))
+        elif "file" in content:
+            return File(**content["file"], static=content.get("static", static))
+        elif "tool" in content:
+            return ToolCall(**content["tool"], static=content.get("static", static))
+        elif "thinking" in content:
+            return Thinking(**content["thinking"], static=content.get("static", static))
+
+
+def block_to_dict(block: Block) -> dict[str, Any]:
+    if isinstance(block, Text): return { "text": block.text, "static": block.static }
+    elif isinstance(block, ToolCall): return { "tool": { "id": block.id, "name": block.name, "arguments": block.arguments, "result": block.result }, "static": block.static }
+    elif isinstance(block, Thinking): return { "thinking": { "id": block.id, "summary": block.summary, "signature": block.signature }, "static": block.static }
+    elif isinstance(block, File): return { "file": { "id": block.id, "filename": block.filename, "url": block.url, "data": block.data }, "static": block.static }
+    elif isinstance(block, Image): return { "image": { "id": block.id, "url": block.url, "data": block.data }, "static": block.static }
+
+
+class PromptUnit:
+    __slots__ = "_id", "_role", "_content", "_tag", "_params", "_schema", "_tools", "_hooks", "_validators", "_saves", "_static"
     
     def __init__(
         self, 
         id: uuid.UUID,
         *,
         role: Role, 
-        content: str | Block | list[str | Block] | Structured | None = None, 
+        content: Block | list[Block] | None = None, 
         params: Params | None = None, 
         schema: SchemaInfo | None = None, 
         tools: ToolsList | None = None,
@@ -37,6 +68,12 @@ class PromptUnit(Message):
         static: bool = False
     ):
         self._id: uuid.UUID = id
+        self._role: Role = role
+        if content is not None:
+            self._content: list[Block] = content if isinstance(content, list) else [content]
+        else: 
+            self._content = None
+        self._schema: SchemaInfo | None = schema
         self._params: Params | None = params
         self._schema: SchemaInfo | None = schema
         self._tools: ToolsList | None = tools
@@ -44,26 +81,10 @@ class PromptUnit(Message):
         self._validators: ValidatorsList | None = validators
         self._saves: Saves | None = saves
         self._tag: Tag | None = Tag(tag) if tag else None 
-        super().__init__(role, content, static)
+        self._static = static
 
-
-    @classmethod
-    def load_from_dict(cls, id: uuid.UUID, data: dict):
-        def convert(content: str | dict) -> str | dict:
-            if isinstance(content, str):
-                return content.strip()
-            elif isinstance(content, dict):
-                if "text" in content:
-                    return Text(content["text"], static=content.get("static", False))
-                if "image" in content:
-                    return Image(**content["image"], static=content.get("static", False))
-                elif "file" in content:
-                    return File(**content["file"], static=content.get("static", False))
-                elif "structured" in content:
-                    return content["structured"]  
-                elif "tool" in content:
-                    return ToolCall(**content["tool"], static=content.get("static", False))
-        
+    @staticmethod
+    def load_from_dict(id: uuid.UUID, data: dict):
         role = None
         content = None
         
@@ -73,56 +94,49 @@ class PromptUnit(Message):
                 content = data.get(r)
                 if content:
                     if isinstance(content, list):
-                        content = list(map(convert, content))
+                        content = list(map(block_from_dict, content))
                     else:
-                        content = [convert(content)]
+                        content = block_from_dict(content)
                 role = r
                 break
 
-        params = data.get("params")
-        schema = data.get("schema")
-        print(data.get("tools"))
-        tools = data.get("tools")
-        hooks = data.get("hooks")
-        validators = data.get("validators")
-        saves = data.get("saves")
-        tag = data.get("tag")
-        prompt = cls(
+        return PromptUnit(
             id,
             role=role,
             content=content, 
-            params=params, 
-            schema=schema, 
-            tools=tools, 
-            hooks=hooks, 
-            validators=validators, 
-            saves=saves,
-            tag=tag
+            params=data.get("params"), 
+            schema=data.get("schema"), 
+            tools=data.get("tools"), 
+            hooks=data.get("hooks"), 
+            validators=data.get("validators"), 
+            saves=data.get("saves"),
+            tag=data.get("tag"),
+            static=data.get("static", False)
         )
-        return prompt
-
-    
-    def update_content(self, content: str | Block | list[str | Block] | Structured | None):
+        
+    def add_from_dict(self, content: list[str | dict ] | None):
         if content is None:
             self._content = None
-        if isinstance(content, str):
-            content = Text(content)
-        if isinstance(content, (Text, ToolCall, Image, File)):
-            if isinstance(content, str):
-                content = Text(content)
-            self._content = [content]
-        elif isinstance(content, Structured):
-            self._content = content
-        elif isinstance(content, list):
-            self._content = [Text(c) if isinstance(c, str) else c for c in content]
+        content = [block_from_dict(c) for c in content]
+        self._content = content
+        if self.static: 
+            for c in self._content: c.mark_static()
+
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "role": self._role,
+            "content": [block_to_dict(block) for block in self._content] if self._content else None
+        }
         
 
     def indexed(self, idx) -> Self:
-        indexed_msg = super().indexed(idx)
+    
         self = PromptUnit(
-            indexed_msg._id, 
-            role=indexed_msg._role, 
-            content=indexed_msg._content, 
+            uuid.uuid5(self._id, str(idx)), 
+            role=self._role, 
+            content=[block.copy() for block in self._content] if self._content else None, 
             params=self._params, 
             schema=self._schema, 
             tools=self._tools, 
@@ -158,11 +172,11 @@ class PromptUnit(Message):
     def hydrate(self, format_keys: FormatKeys) -> PromptUnit:
         prompt = self.copy()
         prompt_mapping = format_keys.get_params(self._params or [])
-        if prompt._content: 
+        if prompt.content: 
             content = []
-            for block in prompt._content:
-                if isinstance(block, str):
-                    block = format_map(block, prompt_mapping)
+            for block in prompt.content:
+                if isinstance(block, Text):
+                    block = Text(format_map(block.text, prompt_mapping), static=block.static)
                 content.append(block)
             prompt._content = content
         if prompt._hooks:
@@ -210,12 +224,24 @@ class PromptUnit(Message):
                         
         if prompt._saves:
             prompt._saves = { format_map(key, prompt_mapping): format_map(to, prompt_mapping) for key, to in prompt._saves.items() }
+
         return prompt
+
+    def as_message(self) -> Message:
+        return Message(self._role, self._content, static=self._static)
 
 
     @property
     def id(self):
         return self._id.hex
+
+    @property
+    def role(self) -> Role:
+        return self._role
+
+    @property
+    def content(self) -> list[Block] | None:
+        return self._content
 
     @property
     def params(self):
@@ -248,3 +274,25 @@ class PromptUnit(Message):
     @property
     def tag(self) -> Tag | None:
         return self._tag
+
+    @property
+    def static(self) -> bool:
+        return self._static
+
+    @property
+    def is_awaited(self) -> bool:
+        if self._content is None or len(self._content) == 0:
+            print("Content is None or empty")
+            return True
+        if any([(isinstance(block, ToolCall) and block.result is None) for block in self._content]):
+            print("Tool Call Result pending")
+            return True
+        return False
+
+    @property
+    def awaited_type(self) -> AwaitedType | None:
+        if self._content is None or len(self._content) == 0:
+            return AwaitedType.REQUIRE_CONTENT
+        if any([(isinstance(block, ToolCall) and block.result is None) for block in self._content]):
+            return AwaitedType.REQUIRE_TOOL_RESULT
+        return None

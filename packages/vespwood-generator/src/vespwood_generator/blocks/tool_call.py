@@ -3,14 +3,11 @@ import copy
 import json
 from typing import Any
 
+from vespwood_generator.blocks.block import Block
 
-class ToolCall:
+
+class ToolCall(Block):
     __slots__ = "_id", "_name", "_arguments", "_result"
-
-    _id: str
-    _name: str
-    _arguments: dict[str, Any]
-    _result: Any
 
     @property
     def id(self) -> str:
@@ -33,41 +30,18 @@ class ToolCall:
         self._name = name
         self._arguments = arguments
         self._result = result
-        self._static = static
-        
-    @property
-    def static(self) -> bool:
-        return self._static
-
+        super().__init__(static)
 
     def add_result(self, result: Any):
         if self.result:
            raise ValueError("Result already set for tool", self._name) 
         self._result = result
-            
-    
-    @property
-    def json(self):
-        if self.result:
-            return {"id": self.id, "name": self.name, "arguments": self.arguments, "result": self.result }
-        return {"id": self.id, "name": self.name, "arguments": self.arguments }
-    
-
-    def __str__(self):
-        return json.dumps(self.json, indent=2)
-    
-    
-    def __repr__(self):
-        return json.dumps(self.json, indent=2)
-    
 
     def copy(self) -> ToolCall:
         return ToolCall(
             id=self.id,
             name=self.name,
             arguments=self._arguments.copy(),
-            result=copy(self.result) if self.result is not None else None
+            result=copy(self.result) if self.result is not None else None,
+            static=self.static
         )
-    
-    def __copy__(self):
-        return self.copy()

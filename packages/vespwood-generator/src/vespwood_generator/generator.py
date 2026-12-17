@@ -35,28 +35,29 @@ class Generator(metaclass=GeneratorClass):
         retry_with_delay: int = 0
     ) -> Message:
         try:
-            return await self.__prompt__(messages, schema, tools)
+            response = await self.__prompt__(messages, schema, tools)
+            if schema: response.load_with_schema(schema)
+            return response
         except MaxTokenLimitError as e:
             print("Output token limit exceeded.")
             if continue_on_max_token:
                 print("Continuing generation...")
-                response = Message(role="assistant", content=e.generated_content)
-                messages.append(response)
                 remaining_response: Message = await self.get_response(
-                    messages=messages,
+                    messages=[*messages, e.response],
                     args=args,
                     tools=tools,
                     continue_on_max_token=continue_on_max_token,
                     retry_on_rate_limit=retry_on_rate_limit,
                     retry_with_delay=retry_with_delay
                 )
-                response.extend(remaining_response.content)
+                response = Message(role=e.response.role, content=e.response.content + remaining_response.content)
+                if schema: response.load_with_schema(schema)
                 return response
             raise e
         except RateLimitError as e:
             if retry_on_rate_limit:
                 await asyncio.sleep(retry_with_delay)
-                return await self.get_response(
+                response = await self.get_response(
                     messages=messages,
                     args=args,
                     tools=tools,
@@ -65,3 +66,5 @@ class Generator(metaclass=GeneratorClass):
                     retry_on_rate_limit=retry_on_rate_limit,
                     retry_with_delay=retry_with_delay
                 )
+                if schema: response.load_with_schema(schema)
+                return response

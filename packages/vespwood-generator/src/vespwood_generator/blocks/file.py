@@ -1,26 +1,43 @@
 from __future__ import annotations
 from pathlib import Path
+from typing import Any, overload
 
-class File:
+from vespwood_generator.blocks.block import Block
+
+class File(Block):
     __slots__ = "_id", "_url", "_filename", "_data"
 
-    _id: str | None
-    _url: str | None
-    _data: str | bytes | None
-
-    def __init__(self, id: str | None = None, filename: str | None = None, url: str | None = None, local: str | None = None, data: str | bytes | None = None, *, static: bool = False):
+    @overload
+    def __init__(self, id: str | None = None, *, filename: str, url: str, static: bool = False): ...
+    @overload
+    def __init__(self, id: str | None = None, *, filename: str, data: str, static: bool = False): ...
+    @overload
+    def __init__(self, id: str | None = None, *, filename: str, path: str, static: bool = False): ...  
+    def __init__(self, id: str | None = None, *, filename: str, url: str | None = None, path: str | None = None, data: str | bytes | None = None, static: bool = False):
         self._id = id
         self._filename = filename
         self._url = url
         self._data = data
-        if local:
-            self._filename = Path(local).name
-            self._data = open(local, "rb").read()
-        self._static = static
+        if path:
+            self._filename = Path(path).name
+            self._data = open(path, "rb").read()
+        super().__init__(static)
 
     @property
-    def static(self) -> bool:
-        return self._static
+    def id(self) -> str:
+        return self._id
+
+    @property
+    def filename(self) -> str:
+        return self._filename
+
+    @property
+    def data(self) -> str:
+        return self._data
+
+    @property
+    def url(self) -> str:
+        return self._url
 
     def copy(self) -> File:
-        return File(id=self._id, filename=self._filename, url=self._url, data=self._data)
+        return File(id=self._id, filename=self._filename, url=self._url, data=self._data, static=self.static)

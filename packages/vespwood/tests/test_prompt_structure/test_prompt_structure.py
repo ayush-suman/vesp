@@ -22,10 +22,10 @@ async def test_structure(file_name: str, args: dict, responses: list[Message], l
         assert awaited_prompt is not None
         id = awaited_prompt.id    
         awaited_prompt = _Prompt.from_prompt_unit(awaited_prompt, executor=AsyncExecutor, schemas=list(map(lambda s: Schema.from_json_schema(s["name"], s["json_schema"]), structure.schemas)))
-        error = await awaited_prompt.load_message(resp, args)
+        error = await awaited_prompt.validate(resp, args)
         assert error is None
         new_args = await awaited_prompt.invoke(None, args)
-        message_list.update_content(id, resp, args=new_args)
+        message_list.save_content(id, resp, args=new_args)
         
     messages, args, awaited_prompt = message_list.get_messages()
     assert awaited_prompt == None

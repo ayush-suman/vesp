@@ -8,8 +8,7 @@ from .blocks import (
 )
 
 from .message import (
-    Message,
-    AwaitedType
+    Message
 )
 
 from .generator import (
@@ -30,8 +29,6 @@ from .schematic import (
     tool
 )
 
-from .structured import Structured
-
 from .suppliment import (
     suppliment,
     Supplimentable,
@@ -50,8 +47,6 @@ from .errors import (
 )
 
 __all__ = [
-    "Structured",
-
     "Image",
     "File",
     "Text",
@@ -71,7 +66,6 @@ __all__ = [
     "IndexedList",
 
     "Message",
-    "AwaitedType",
 
     "Schematic",
     "Schema",

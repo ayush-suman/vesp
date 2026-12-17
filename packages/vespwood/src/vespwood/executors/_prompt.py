@@ -21,7 +21,7 @@ from vespwood.tools.prompt_tool import PromptTool
 from vespwood.validator import Validator
 from vespwood_generator import (
     Message,
-    File, Image, ToolCall,
+    ToolCall,
     Role,
     Block,
     Schema, Tool
@@ -32,7 +32,6 @@ from vespwood.hook import Hook
 from vespwood.types import (
     Saves
 )
-from vespwood_generator.structured import Structured
 from vespwood_generator.errors.stop_generation import StopGeneration
 from vespwood_generator.generator import Generator
 
@@ -42,13 +41,14 @@ class _Prompt(Message):
         id: uuid.UUID,
         *,
         role: Role, 
-        content: Block | list[Block] | Structured | None = None, 
+        content: Block | list[Block] | None = None, 
         schema: Schema | None = None, 
         tools: list[Tool] = [],
         hooks: list[Hook] = [],
         validators: list[Validator] = [],
         saves: Saves | None = None,
-        tag: str | None = None
+        tag: str | None = None,
+        static: bool = False
     ):
         self._id: uuid.UUID = id
         self._schema: Schema | None = schema
@@ -61,7 +61,7 @@ class _Prompt(Message):
         self._tools_args = {}
         self._validators_args = {}
         self._errors = []
-        super().__init__(role, content)
+        super().__init__(role, content, static=static)
 
     @staticmethod
     def from_prompt_unit(
@@ -225,7 +225,8 @@ class _Prompt(Message):
             hooks=_hooks, 
             validators=_validators, 
             saves=prompt_unit.saves, 
-            tag=prompt_unit.tag
+            tag=prompt_unit.tag,
+            static=prompt_unit._static
         )
         self._hooks_args = _hooks_args
         self._tools_args = _tools_args
@@ -233,7 +234,6 @@ class _Prompt(Message):
     
 
     def copy(self) -> _Prompt:
-        print("Copying prompt", self._tools)
         return _Prompt(
             self._id,
             role=self._role, 
@@ -250,7 +250,6 @@ class _Prompt(Message):
     
     def __copy__(self) -> _Prompt:
         return self.copy()
-
 
     @property
     def id(self) -> str:
@@ -314,12 +313,9 @@ class _Prompt(Message):
     async def _invoke_tools(self, generator_factory: Callable[[], Generator], args: dict[str, Any], interceptors: list[Interceptor] = []) -> dict[str, Any]:
         new_args = {}
         tasks = []
-        print(self._tools)
         _tool_map = { t.name: t for t in self._tools }
-        print(_tool_map)
         for block in self.content:
             if isinstance(block, ToolCall) and block.result is None:
-                # TODO: Decide whether to store tools as list or dict
                 tool = _tool_map.get(block.name)
                 if tool is None:
                     raise MissingToolError(block.name)
@@ -353,23 +349,18 @@ class _Prompt(Message):
         return new_args
 
     @property
-    def _saved_args(self) -> dict[str, Any]:
+    def _args_from_structured(self) -> dict[str, Any]:
         new_args = {}
         if self.schema:
-            payload = self.schema.load(self.content)
+            self.load_with_schema(self.schema)
             if self._saves:
                 for key in self._saves:
-                    new_args.update({self._saves[key]: get_arg(payload, key)})
-        if self.is_tagged:
-            if isinstance(self.content, Structured):
-                print("Adding ", self.content, "for tag", self.tag)
-                new_args.update({ self.tag: self.content })
-            else:
-                content = [block.json if isinstance(block, ToolCall) else block for block in self.content]
-                new_args.update({ self.tag: content })
+                    new_args.update({self._saves[key]: get_arg(self._structured, key)})
+            if self.is_tagged:
+                new_args[self.tag] = self._structured
         return new_args
 
-    async def _validate_against(self, response: Message, args: dict[str, Any]) -> tuple[Message, Callable[[Message, Message], Message], Validator] | None:
+    async def __validate__(self, response: Message, args: dict[str, Any]) -> tuple[Message, Callable[[Message, Message], Message], Validator] | None:
         for validator in self._validators:
             combined_args = args | self._validators_args.get(validator.name, {})
             validator = validator.suppliment(**combined_args)
@@ -378,14 +369,13 @@ class _Prompt(Message):
                 message, merge_func = result
                 return message, merge_func, validator
 
-    async def load_message(self, response: Message, args: dict[str, Any]) -> tuple[Message, Callable[[Message, Message], Message], Validator] | None:
-        error = await self._validate_against(response, args)
+    async def validate(self, response: Message, args: dict[str, Any]) -> tuple[Message, Callable[[Message, Message], Message], Validator] | None:
+        error = await self.__validate__(response, args)
         if error: return error
-        self._content = response.content
 
     async def invoke(self, generator_factory: Callable[[], Generator], args: dict[str, Any], interceptors: list[Interceptor] = []) -> dict[str, Any]:
         new_args = await self._invoke_tools(generator_factory, args, interceptors=interceptors)
-        new_args.update(self._saved_args)
+        new_args.update(self._args_from_structured)
         new_args.update(await self._invoke_hooks(generator_factory, args | new_args, interceptors=interceptors))
         return new_args
 

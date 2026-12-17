@@ -7,7 +7,7 @@ from typing import Any, overload, TypeAlias
 from vespwood.errors import MissingStructureError
 from vespwood.matchables.mstring import MString
 
-from .prompt_unit import PromptUnit
+from .prompt_unit import PromptUnit, block_to_dict
 from vespwood._format_object import FormatInt, FormatList, FormatKeys
 from vespwood_generator import Message
 
@@ -657,12 +657,12 @@ class PromptStructure:
                     if awaited_prompt: return msgs, awaited_prompt
                 elif isinstance(prompt, PromptUnit):
                     prompt = prompt.hydrate(format_keys)
+                    print("Hydrated", [block_to_dict(block) for block in prompt.content] if prompt.content else None)
                     if "content_" + prompt.id in extras:
-                        content = extras["content_" + prompt.id]
-                        prompt.update_content(content)
+                        prompt.add_from_dict(extras["content_" + prompt.id])
                     if prompt.is_awaited:
                         return msgs, prompt
-                    msgs.append(prompt)
+                    msgs.append(prompt.as_message())
 
             return msgs, None
 

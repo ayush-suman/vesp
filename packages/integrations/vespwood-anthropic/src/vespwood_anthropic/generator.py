@@ -16,28 +16,16 @@ from vespwood_generator import (
 )
 from vespwood_generator.blocks.text import Text
 from vespwood_generator.blocks.thinking import Thinking
-from vespwood_generator.structured import Structured
 
 
 @message_converter
 def _anthropic_messages_msg_converter(prompt: Message) -> list[dict[str, Any]]:
     msgs = []
     content = []
-    if isinstance(prompt.content, Structured):
-        block = {
-            "type": "text", 
-            "text": json.dumps(block)
-        }
-        if prompt.content.static:
-            block["cache_control"] = {"type": "ephemeral"}
-        return {
-            "role": "user" if prompt._role != "assistant" else "assistant",
-            "content": [block],
-        }
 
     for block in prompt.content:
         if isinstance(block, Text):
-            content.append({"type": "text", "text": block})
+            content.append({"type": "text", "text": block.text})
         elif isinstance(block, ToolCall):
             content.append({
                 "type": "tool_use", 
@@ -103,7 +91,6 @@ class AnthropicMessagesGenerator(Generator):
                 }
             }
 
-
         anthropic_tools = omit
         if tools:
             anthropic_tools = []
@@ -120,6 +107,7 @@ class AnthropicMessagesGenerator(Generator):
                 
         
         try:
+            print("Sending messages")
             async with self._model.beta.messages.stream(
                 max_tokens=128000,
                 model=self.model_name,
@@ -135,34 +123,30 @@ class AnthropicMessagesGenerator(Generator):
 
                 message = await m.get_final_message()
 
+                print("Recieved message")
+
                 # Refusal
                 if message.stop_reason == "refusal":
                     raise StopGeneration(f"Anthropic model {self.model_name} refused to respond to this request")
-                
-                # Structured
-                if schema:
-                    try:
-                        return Message("assistant", Structured(json.loads("".join([block.text for block in message.content if block.type=="text"]))))
-                    except Exception as e:
-                        print("\n\n**Failed to parse response as JSON**\nblock: \n\n", block.text)
-                        raise e
                     
-                response = Message("assistant")
+                content = []
                 for block in message.content:
                     if block.type == "text":
-                        response.append(block.text)
+                        content.append(Text(block.text))
                     elif block.type == "tool_use":
-                        response.append(ToolCall(id=block.id, name=block.name, arguments=block.input))
+                        content.append(ToolCall(id=block.id, name=block.name, arguments=block.input))
                     elif block.type == "thinking":
-                        response.append(Thinking(block.signature, summary=block.thinking))
+                        content.append(Thinking(block.signature, summary=block.thinking))
                     elif block.type == "redacted_thinking":
                         # TODO:
                         ...
-
+                
+                response = Message("assistant", content)
+                
                 # Unfinished Response
                 if message.stop_reason == "max_tokens" or message.stop_reason == "model_context_window_exceeded":
                     print("Output token limit exceeded. Continuing generation...")
-                    raise MaxTokenLimitError(response.content)
+                    raise MaxTokenLimitError(response)
 
                 return response
         

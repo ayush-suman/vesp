@@ -5,7 +5,6 @@ from openai import NOT_GIVEN, AsyncOpenAI, RateLimitError as OpenAIRateLimitErro
 from vespwood_generator import (
     message_converter,
     Message, 
-    Structured,
     ToolCall, 
     Thinking,
     Generator, 
@@ -14,37 +13,32 @@ from vespwood_generator import (
     RateLimitError, 
 
 )
+from vespwood_generator.blocks.text import Text
 
 
 @message_converter
 def _openai_response_msg_converter(prompt: Message):
     msgs = []
-    if isinstance(prompt.content, Structured):
-        return {
-            "role": "developer" if prompt.role == "system" else prompt.role,
-            "content": [{"type": t, "text": json.dumps(prompt.content)}]
-        }
-    else:
-        for block in prompt.content:
-            if isinstance(block, str):
-                t = "output_text" if prompt.role == "assistant" else "input_text"
-                content = { "type": t, "text": block }
-                if len(msgs) == 0 or "content" not in msgs[-1]: 
-                    msgs.append({
-                        "role": "developer" if prompt.role == "system" else prompt.role, 
-                        "content": [content]
-                    })
-                else:
-                    msgs[-1]["content"].append(content)
-            elif isinstance(block, Thinking):
+    for block in prompt.content:
+        if isinstance(block, str):
+            t = "output_text" if prompt.role == "assistant" else "input_text"
+            content = { "type": t, "text": block }
+            if len(msgs) == 0 or "content" not in msgs[-1]: 
                 msgs.append({
-                    "type": "reasoning", 
-                    "id": block.id, 
-                    "summary": [{"type": "summary_text", "text": text} for text in block.summary], 
-                    "encrypted_content": block.signature
+                    "role": "developer" if prompt.role == "system" else prompt.role, 
+                    "content": [content]
                 })
-            elif isinstance(block, ToolCall):
-                msgs.append({"call_id": block.id, "type": "function_call", "name": block.name, "arguments": json.dumps(block.arguments)})
+            else:
+                msgs[-1]["content"].append(content)
+        elif isinstance(block, Thinking):
+            msgs.append({
+                "type": "reasoning", 
+                "id": block.id, 
+                "summary": [{"type": "summary_text", "text": text} for text in block.summary], 
+                "encrypted_content": block.signature
+            })
+        elif isinstance(block, ToolCall):
+            msgs.append({"call_id": block.id, "type": "function_call", "name": block.name, "arguments": json.dumps(block.arguments)})
 
     if any(isinstance(block, ToolCall) for block in prompt.content):
         toolcalls: list[ToolCall] = list(filter(lambda b: isinstance(b, ToolCall), prompt.content))
@@ -102,30 +96,27 @@ class OpenAIResponsesGenerator(Generator):
                 store=False
             ) as m:
                 response = await m.get_final_response()
-                
+
                 # Unfinished Response
                 # if response.stop_reason == "max_tokens" or response.stop_reason == "model_context_window_exceeded":
                 #     print("Output token limit exceeded. Continuing generation...")
                 #     raise MaxTokenLimitError(assistant_response)
                 
                 # Tool Call
-                r = Message("assistant")
+                content = []
                 for message in response.output:
                     if message.type == "message":
-                        if schema:
-                            text = message.model_dump()["content"][0]["text"]
-                            return Message("assistant", Structured(text))
-                        else:
-                            for block in message.content:
-                                if block.type == "output_text":
-                                    r.append(block.text)
+                        for block in message.content:
+                            if block.type == "output_text":
+                                content.append(Text(block.text))
                     elif message.type == "function_call":
-                        r.append(ToolCall(id=message.id, name= message.name, arguments=json.loads(message.arguments)))
+                        content.append(ToolCall(id=message.id, name= message.name, arguments=json.loads(message.arguments)))
                     elif message.type == "reasoning":
-                        r.append(Thinking(message.encrypted_content, message.id, [part.text for part in message.summary]))
+                        content.append(Thinking(message.encrypted_content, message.id, [part.text for part in message.summary]))
                         ...
+                    
 
-                return r
+                return Message("assistant", content)
         
         except OpenAIRateLimitError:
             raise RateLimitError()

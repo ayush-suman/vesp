@@ -8,14 +8,13 @@ from vespwood.executors.executor import Executor
 from vespwood_generator import (
     Generator,
     Schema,
-    StopGeneration, Tool,
-    AwaitedType
+    StopGeneration, Tool
 )
 from vespwood.executors._prompt import _Prompt
 from vespwood._utils import invoke_funcs
 from vespwood.interceptor import Interceptor
 from vespwood.hook import Hook
-from vespwood.prompt_structure import MessageList, PromptStructure
+from vespwood.prompt_structure import MessageList, PromptStructure, PromptUnit, AwaitedType
 from vespwood.errors import MissingParamError, MissingSchemaError, MissingToolError, MissingHookError, MissingValidatorError, MissingStructureError
 from vespwood_generator.message import Message
 
@@ -107,13 +106,13 @@ class AsyncExecutor(Executor):
 
         message_list = MessageList.from_prompt_structure(prompt_structure, args=args, structures=structures, extras=extras)
 
-        messages, args, awaited_prompt = message_list.get_messages()
+        messages, args, _awaited_prompt = message_list.get_messages()
 
-        while awaited_prompt:    
+        while _awaited_prompt:    
+            print([m.role for m in messages])
             try:
-                print(awaited_prompt.tools)
                 awaited_prompt = _Prompt.from_prompt_unit(
-                    awaited_prompt,
+                    _awaited_prompt,
                     executor=self,
                     schemas=self._schemas + inplace_schemas,
                     tools=self._tools,
@@ -122,7 +121,7 @@ class AsyncExecutor(Executor):
                     structures=structures
                 )
 
-                if awaited_prompt.awaited_type == AwaitedType.REQUIRE_CONTENT:    
+                if _awaited_prompt.awaited_type == AwaitedType.REQUIRE_CONTENT:    
                     await invoke_funcs(
                         interceptors,
                         session_id,
@@ -150,7 +149,7 @@ class AsyncExecutor(Executor):
 
                         response = merge(response, new_response) if response else new_response
 
-                        error = await prompt.load_message(response, args)
+                        error = await prompt.validate(response, args)
                         if error:
                             validator_message, merge, validator = error
 
@@ -162,12 +161,13 @@ class AsyncExecutor(Executor):
                         return response
 
                     valid_response = await get_valid_response(messages, awaited_prompt)
+                    awaited_prompt.update_content_from(valid_response)
 
                     on_response_callbacks = list(map(lambda i: i.on_response_callback, interceptors))
                     await invoke_funcs(on_response_callbacks, session_id, awaited_prompt.id, valid_response)
                     
                 new_args = await awaited_prompt.invoke(generator_factory, args, interceptors=interceptors)
-                message_list.update_content(awaited_prompt.id, awaited_prompt.content, args=new_args)
+                message_list.save_content(awaited_prompt.id, awaited_prompt.content, args=new_args)
 
                 yield message_list.args, message_list.extras
 
@@ -175,7 +175,7 @@ class AsyncExecutor(Executor):
                     print("StopGeneration exception encountered. Stopping generation.")
                     break
 
-                messages, args, awaited_prompt = message_list.get_messages()
+                messages, args, _awaited_prompt = message_list.get_messages()
             except StopGeneration as e:
                 break
 
@@ -235,5 +235,7 @@ class AsyncExecutor(Executor):
     def resume_with(self, run_restore_data: RunRestoreData, generator_factory: Callable[[], Generator], *, interceptors: list[Interceptor]) -> Run:
         # TODO:
         ...
+
+
 
 

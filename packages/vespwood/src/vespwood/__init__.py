@@ -12,7 +12,7 @@ from .errors import (
     InvalidStateError
 )
 
-from .prompt_structure import PromptStructure, MessageList
+from .prompt_structure import PromptUnit, PromptStructure, MessageList, AwaitedType, block_to_dict, block_from_dict
 
 from .executors import Executor, AsyncExecutor
 from .matchables.expression import Expression
@@ -38,7 +38,7 @@ from .types import (
 
 from vespwood_generator import (
     Role,
-    Block, File, Image, Structured, ToolCall, Thinking,
+    Block, Text, File, Image, ToolCall, Thinking,
     Message,
     Schematic, schema, Schema, tool, Tool,
     GeneratorClass, Generator
@@ -47,9 +47,9 @@ from vespwood_generator import (
 __all__ = [
     # Blocks
     "Block",
+    "Text",
     "File",
     "Image",
-    "Structured",
     "ToolCall",
     "Thinking",
     
@@ -67,6 +67,8 @@ __all__ = [
     "InvalidStateError",
     
     # Message & Prompt Structure
+    "PromptUnit",
+    "AwaitedType",
     "Message",
     "PromptStructure",
     "MessageList",

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-class Thinking:
+from vespwood_generator.blocks.block import Block
+
+
+class Thinking(Block):
     def __init__(self, signature: str, id: str | None = None, summary: list[str] | str = [], *, static: bool = False):
         self._id = id
         self._summary = summary if isinstance(summary, list) else [summary]
@@ -24,8 +27,4 @@ class Thinking:
         return self._signature
 
     def copy(self) -> Thinking:
-        return Thinking(self._signature, self._id, self._summary)
-
-    @property
-    def json(self):
-        return {"id": self.id, "summary": self.summary, "signature": self.signature }
+        return Thinking(self._signature, self._id, self._summary, static=self.static)

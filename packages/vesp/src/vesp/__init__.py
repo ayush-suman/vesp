@@ -9,10 +9,9 @@ from .invokation import Invokation
 from .visibility import Visibility
 
 from vespwood import (
-    Block, File, Image, Structured, ToolCall, Thinking,
+    Block, Text, File, Image, ToolCall, Thinking,
     Message, Tag,
-    GeneratorClass, Generator, AsyncExecutor,
-    PromptStructure, MessageList,
+    GeneratorClass, Generator, AsyncExecutor, PromptStructure,
     Schematic, schema, Schema, tool, Tool, hook, Hook, hooktool, HookTool, interceptor, Interceptor, validator, Validator,
     HookObject, HooksList, Params, Role, Saves, SchemaObject, SchemaInfo, ToolObject, ToolsList, ValidatorsList
 )
@@ -45,9 +44,9 @@ __all__ = [
     "Visibility",
     
     "Block",
+    "Text",
     "File",
     "Image",
-    "Structured",
     "ToolCall",
     "Thinking",
 
@@ -66,6 +65,7 @@ __all__ = [
     "GeneratorClass",
     "Generator",
     "AsyncExecutor",
+    "PromptStructure",
     
     "Schematic",
     "schema",

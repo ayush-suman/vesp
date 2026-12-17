@@ -1,11 +1,20 @@
-from typing import TypeAlias
-
-from vespwood_generator.blocks.text import Text
-
-from .file import File
-from .image import Image
-from .tool_call import ToolCall
-from .thinking import Thinking
+from typing import Self
 
 
-Block: TypeAlias = Text | ToolCall | Image | File | Thinking
+class Block:
+    __slots__ = "_static"
+
+    _static: bool
+
+    def __init__(self, static: bool = False):
+        self._static = static
+
+    @property
+    def static(self) -> bool:
+        return self._static
+
+    def mark_static(self):
+        self._static = True
+
+    def copy(self) -> Self:
+        raise NotImplementedError()

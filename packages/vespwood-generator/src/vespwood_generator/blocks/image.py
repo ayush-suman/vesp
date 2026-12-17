@@ -1,23 +1,37 @@
 from __future__ import annotations
+from typing import Any, overload
 
-class Image:
+from vespwood_generator.blocks.block import Block
+
+
+class Image(Block):
     __slots__ = "_id", "_url", "_data"
 
-    _id: str | None
-    _url: str | None
-    _data: str | bytes | None
-
-    def __init__(self, id: str | None = None, url: str | None = None, local: str | None = None, data: str | bytes | None = None, *, static: bool = False):
+    @overload
+    def __init__(self, id: str | None = None, *, url: str, static: bool = False): ...
+    @overload
+    def __init__(self, id: str | None = None, *, data: str, static: bool = False): ...
+    @overload
+    def __init__(self, id: str | None = None, *, path: str, static: bool = False): ...    
+    def __init__(self, id: str | None = None, *, url: str | None = None, path: str | None = None, data: str | bytes | None = None, static: bool = False):
         self._id = id
         self._url = url
         self._data = data
-        if local:
-            self._data = open(local, "rb").read()
-        self._static = static
-        
+        if path:
+            self._data = open(path, "rb").read()
+        super().__init__(static)
+
     @property
-    def static(self) -> bool:
-        return self._static
+    def id(self) -> str:
+        return self._id
+
+    @property
+    def data(self) -> str:
+        return self._data
+
+    @property
+    def url(self) -> str:
+        return self._url
 
     def copy(self) -> Image:
-        return Image(id=self._id, url=self._url, data=self._data)
+        return Image(id=self._id, url=self._url, data=self._data, static=self.static)

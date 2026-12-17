@@ -7,7 +7,6 @@ from openai import NOT_GIVEN, AsyncOpenAI, RateLimitError as OpenAIRateLimitErro
 from vespwood_generator import (
     message_converter, 
     Message,
-    Structured,
     ToolCall, 
     Generator, 
     Schema, 
@@ -16,17 +15,12 @@ from vespwood_generator import (
     MaxTokenLimitError, 
     StopGeneration
 )
+from vespwood_generator.blocks.text import Text
 
 
 
 @message_converter
 def _openai_chat_completion_msg_converter(message: Message) -> list[dict[str, Any]]:
-    if isinstance(message.content, Structured):
-        return {
-            "role": message.role,
-            "content": json.dumps(message.content)
-        }
-    
     msgs = []
     for block in message.content:
         if isinstance(block, str):
@@ -120,12 +114,8 @@ class OpenAIChatCompletionGenerator(Generator):
                 elif response.choices[0].finish_reason == "length":
                     raise MaxTokenLimitError(response.choices[0].message.content)
                 
-                # Structured Response
-                if schema:
-                    return Message("assistant", Structured(response.choices[0].message.content))
-                
                 # Content
-                return Message("assistant", response.choices[0].message.content)
+                return Message("assistant", Text(response.choices[0].message.content))
         
         except OpenAIRateLimitError as e:
             raise RateLimitError()
