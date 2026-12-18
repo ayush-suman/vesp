@@ -6,6 +6,7 @@ from vespwood._format_object import to_format_object
 from vespwood._utils import format_map
 from vespwood.errors.validation_error import ValidationError
 from vespwood.validator.validator_type import ValidatorType, ValidatorTypeOptions
+from vespwood_generator.blocks.text import Text
 from vespwood_generator.message import Message
 from vespwood_generator.suppliment import Supplimentable
 
@@ -56,8 +57,8 @@ class Validator(ABC, Generic[I], Supplimentable["response"]):
             prompt_mapping = format_args.get_params(self._params or [])
             content = []
             for block in self._content:
-                if isinstance(block, str):
-                    block = format_map(block, prompt_mapping)
+                if isinstance(block, Text):
+                    block = Text(format_map(block.text, prompt_mapping))
                 content.append(block)
             message = Message("system", content)
             merge_func = partial(self._merge_strategy.__call__, e.invalid_blocks)
