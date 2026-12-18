@@ -6,6 +6,7 @@ import uuid
 from vespwood_generator.blocks import Block, ToolCall
 from vespwood_generator.blocks.text import Text
 from vespwood_generator.schematic.schema import Schema
+from vespwood_generator.schematic.tool import Tool
 from vespwood_generator.types import Role
 
 
@@ -65,3 +66,9 @@ class Message:
 
     def copy(self) -> Message:
         return Message(self._role, self._content.copy(), self._static)
+
+
+    def get_tool_calls(self, tool: str | Tool) -> list[Block]:
+        if isinstance(tool, str):
+            return [block for block in self.content if block.name == tool]
+        return [block for block in self.content if block.name == tool.name]
