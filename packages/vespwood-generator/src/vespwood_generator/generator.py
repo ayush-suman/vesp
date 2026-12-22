@@ -36,7 +36,7 @@ class Generator(metaclass=GeneratorClass):
     ) -> Message:
         try:
             response = await self.__prompt__(messages, schema, tools)
-            if schema: response.load_with_schema(schema)
+            if schema: response.try_structured(schema)
             return response
         except MaxTokenLimitError as e:
             print("Output token limit exceeded.")
@@ -51,7 +51,7 @@ class Generator(metaclass=GeneratorClass):
                     retry_with_delay=retry_with_delay
                 )
                 response = Message(role=e.response.role, content=e.response.content + remaining_response.content)
-                if schema: response.load_with_schema(schema)
+                if schema: response.try_structured(schema)
                 return response
             raise e
         except RateLimitError as e:
@@ -66,5 +66,5 @@ class Generator(metaclass=GeneratorClass):
                     retry_on_rate_limit=retry_on_rate_limit,
                     retry_with_delay=retry_with_delay
                 )
-                if schema: response.load_with_schema(schema)
+                if schema: response.try_structured(schema)
                 return response

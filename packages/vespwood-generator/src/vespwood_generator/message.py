@@ -29,15 +29,13 @@ class Message:
             for c in self._content: c.mark_static()
         self._structured = None
 
-    def load_with_schema(self, schema: Schema):
+    def try_structured(self) -> None:
         try:
-            self._structured = schema.load(
-                json.loads(
-                    "".join(
-                        [block.text for block in self._content if isinstance(block, Text)]
-                    )
+            self._structured = json.loads(
+                "".join(
+                    [block.text for block in self._content if isinstance(block, Text)]
                 )
-            ) 
+            )
         except:
             pass
         
@@ -70,5 +68,5 @@ class Message:
 
     def get_tool_calls(self, tool: str | Tool) -> list[Block]:
         if isinstance(tool, str):
-            return [block for block in self.content if block.name == tool]
+            return [block for block in self.content if isinstance(block, ToolCall) and block.name == tool]
         return [block for block in self.content if block.name == tool.name]
