@@ -101,12 +101,10 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
         params = PromptMapping({})
         a = self[""]
         for k in keys:
-            value = self[k]
-            if isinstance(k, str): params[k] = value.normalized if value is not None else None
+            if isinstance(k, str): params[k] = self[k]
             else:
                 key, alias = next(iter(k.items()))
-                value = self[key]
-                params[alias] = value.normalized if value is not None else None
+                params[alias] = self[key]
         return params
     
 

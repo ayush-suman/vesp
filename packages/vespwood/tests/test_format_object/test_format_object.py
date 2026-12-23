@@ -24,5 +24,3 @@ def test_normalized():
     change_review: ChangeReview = obj.normalized
     assert change_review.change_required == False
 
-
-
