@@ -29,15 +29,12 @@ class Message:
             for c in self._content: c.mark_static()
         self._structured = None
 
-    def try_structured(self) -> None:
-        try:
-            self._structured = json.loads(
-                "".join(
-                    [block.text for block in self._content if isinstance(block, Text)]
-                )
+    def load_structured(self) -> None:
+        self._structured = json.loads(
+            "".join(
+                [block.text for block in self._content if isinstance(block, Text)]
             )
-        except:
-            pass
+        )
         
     @property
     def role(self) -> Role:

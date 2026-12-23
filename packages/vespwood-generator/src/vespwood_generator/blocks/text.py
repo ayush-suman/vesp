@@ -16,3 +16,6 @@ class Text(Block):
 
     def copy(self) -> Text:
         return Text(self.text, static=self.static)
+
+    def __eq__(self, value: Text):
+        return str(self.text) == str(value.text)

@@ -12,12 +12,11 @@ from .prompt_structure import PromptStructure
 
 
 class MessageList(PromptStructure):
-    _structures: list[PromptStructure]
     _format_keys: FormatKeys
     _extras: dict[str, Any]
 
     @classmethod
-    def from_prompt_structure(cls, prompt_structure: PromptStructure, *, args: dict[str, Any] = {}, structures: list[PromptStructure] = [], extras: dict[str, Any] | None = None) -> "MessageList":
+    def from_prompt_structure(cls, prompt_structure: PromptStructure, *, args: dict[str, Any] = {}, extras: dict[str, Any] | None = None) -> "MessageList":
         self = cls(
             uuid.UUID(prompt_structure.id),
             prompt_list=prompt_structure.prompt_list,
@@ -41,7 +40,6 @@ class MessageList(PromptStructure):
         )
         self._format_keys = to_format_object(args)
         self._extras = extras or {}
-        self._structures = structures
         return self
 
 
@@ -52,13 +50,10 @@ class MessageList(PromptStructure):
     @property
     def extras(self) -> dict[str, Any]:
         return self._extras
-
-    @property
-    def structures(self) -> list[PromptStructure]:
-        return self._structures
     
-    def get_messages(self) -> tuple[list[Message], dict[str, Any], PromptUnit | None]:
-        msgs, awaited_prompt = self.hydrate(self._format_keys, structures={s.name: s for s in self._structures}, extras=self._extras)
+    
+    def get_messages(self, *, structures: list[PromptStructure] = []) -> tuple[list[Message], dict[str, Any], PromptUnit | None]:
+        msgs, awaited_prompt = self.hydrate(self._format_keys, structures=structures, extras=self._extras)
         return msgs, self._format_keys.normalized, awaited_prompt
 
     def save_content(self, id: str, content: Block | list[Block], *, args: dict[str, Any] = {}):

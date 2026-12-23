@@ -17,8 +17,7 @@ from vespwood.types import (
     SchemasList, 
     ToolsList, 
     HooksList, 
-    ValidatorsList,
-    StructuresList
+    ValidatorsList
 )
 from vespwood.matchables import Matchable, Expression, Logic
 
@@ -39,7 +38,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None
+        structures: list[str] | None = None
         
     ): ...
     @overload
@@ -56,7 +55,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         iter_key: str | None = None,
         index_key: str | None = None,
         params: Params | None = None
@@ -74,7 +73,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         initial: list[PromptUnit | PromptStructure | str] | None = None,
         match: str | int | bool | dict | Logic | Expression | None = None,
         index_key: str | None = None,
@@ -94,7 +93,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         match: str | int | bool | dict | Logic | Expression | None = None,
         params: Params | None = None
     ): ...
@@ -111,7 +110,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         switch: str | None = None, 
         params: Params | None = None
     ): ...
@@ -128,7 +127,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         params: Params | None = None
     ): ...
     def __init__(
@@ -152,7 +151,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None,
-        structures: list[StructuresList] | None = None,
+        structures: list[str] | None = None,
         params: Params | None = None
         
     ):
@@ -228,6 +227,7 @@ class PromptStructure:
     def _load_iterator(id: uuid.UUID, data: PromptStructureDataUnit) -> PromptStructure:
         name = data.get("name", id.hex)
         description = data.get("description")
+        structures = data.get("structures")
         schemas = data.get("schemas")
         tools = data.get("tools")
         iterator = data.get("iterator") or data.get("in")
@@ -249,6 +249,7 @@ class PromptStructure:
             initial=PromptStructure.to_prompt_list(uuid.uuid5(id, "initial"), initial) if initial else None,
             name=name, 
             description=description, 
+            structures=structures,
             schemas=schemas, 
             tools=tools,
             iter_key=iter_key, 
@@ -261,6 +262,7 @@ class PromptStructure:
     def _load_case(id: uuid.UUID, data: PromptStructureDataUnit) -> PromptStructure:
         name = data.get("name", id.hex)
         description = data.get("description")
+        structures = data.get("structures")
         schemas = data.get("schemas")
         tools = data.get("tools")
         matchkey = data.get("match") or data.get("case")
@@ -276,6 +278,7 @@ class PromptStructure:
             prompt_list=PromptStructure.to_prompt_list(id, structure),
             name=name,
             description=description,
+            structures=structures,
             schemas=schemas,
             tools=tools,
             params=params
@@ -286,6 +289,7 @@ class PromptStructure:
     def _load_switch(id: uuid.UUID, data: PromptStructureDataUnit) -> PromptStructure:
         name = data.get("name", id.hex)
         description = data.get("description")
+        structures = data.get("structures")
         schemas = data.get("schemas")
         tools = data.get("tools")
         switch = data.get("switch") or data.get("when")
@@ -302,6 +306,7 @@ class PromptStructure:
             cases=list(map(lambda case: PromptStructure._load_case(uuid.uuid5(id, "cases"), case), cases)), 
             name=name, 
             description=description, 
+            structures=structures,
             schemas=schemas, 
             tools=tools,
             params=params
@@ -312,6 +317,7 @@ class PromptStructure:
     def _load_if(id: uuid.UUID, data: PromptStructureDataUnit) -> PromptStructure:
         name = data.get("name", id.hex)
         description = data.get("description")
+        structures = data.get("structures")
         schemas = data.get("schemas")
         tools = data.get("tools")
         ifkey = data["if"]
@@ -333,6 +339,7 @@ class PromptStructure:
             match=matchkey,
             name=name,
             description=description,
+            structures=structures,
             schemas=schemas,
             tools=tools,
             params=params,
@@ -343,6 +350,7 @@ class PromptStructure:
     def _load_while(id: uuid.UUID, data: PromptStructureDataUnit) -> PromptStructure:
         name = data.get("name", id.hex)
         description = data.get("description")
+        structures = data.get("structures")
         schemas = data.get("schemas")
         tools = data.get("tools")
         whilekey = data["while"]
@@ -366,6 +374,7 @@ class PromptStructure:
             match=matchkey,
             name=name,
             description=description,
+            structures=structures,
             schemas=schemas,
             tools=tools,
             params=params,
@@ -382,6 +391,7 @@ class PromptStructure:
         tools: ToolsList | None = None,
         hooks: HooksList | None = None,
         validators: ValidatorsList | None = None, 
+        structures: list[str] | None = None
     ) -> PromptStructure:
         return PromptStructure(
             id, 
@@ -391,7 +401,8 @@ class PromptStructure:
             schemas=schemas,
             tools=tools,
             hooks=hooks,
-            validators=validators
+            validators=validators,
+            structures=structures
         )
 
     @staticmethod
@@ -415,7 +426,8 @@ class PromptStructure:
                 schemas=unit.get("schemas"),
                 tools=unit.get("tools"),
                 hooks=unit.get("hooks"),
-                validators=unit.get("validators")
+                validators=unit.get("validators"),
+                structures=unit.get("structures")
             )
 
 
@@ -485,7 +497,7 @@ class PromptStructure:
         return self._validators
 
     @property
-    def structures(self) -> list[PromptStructure] | None:
+    def structures(self) -> list[str] | None:
         return self._structures
     
 
@@ -625,18 +637,21 @@ class PromptStructure:
                 new_self.initial.append(prompt.indexed(idx))
         return new_self
 
+
     
     def hydrate(
             self, 
             format_keys: FormatKeys, 
             *,
-            structures: dict[str, PromptStructure] = {},
+            structures: list[PromptStructure] = [],
             extras: dict[str, Any] = {}
     ) -> tuple[list[Message], PromptUnit | None]:
         prompt_structure = self.copy()
 
+        _structures = {s.name: s for s in structures}
+
         if prompt_structure not in structures:
-            structures[prompt_structure.name] = prompt_structure
+            _structures[prompt_structure.name] = prompt_structure
 
         def indexed(prompt_list: list[PromptUnit | PromptStructure], idx: int) -> list[PromptUnit | PromptStructure]:
             new_prompt_list = []
@@ -648,7 +663,7 @@ class PromptStructure:
             msgs: list[Message] = []
             for prompt in prompt_list:
                 if isinstance(prompt, str):
-                    prompt = structures[prompt]
+                    prompt = _structures[prompt]
                     if prompt is None:
                         raise MissingStructureError(prompt)
                 if isinstance(prompt, PromptStructure):
@@ -657,7 +672,6 @@ class PromptStructure:
                     if awaited_prompt: return msgs, awaited_prompt
                 elif isinstance(prompt, PromptUnit):
                     prompt = prompt.hydrate(format_keys)
-                    print("Hydrated", [block_to_dict(block) for block in prompt.content] if prompt.content else None)
                     if "content_" + prompt.id in extras:
                         prompt.add_from_dict(extras["content_" + prompt.id])
                     if prompt.is_awaited:

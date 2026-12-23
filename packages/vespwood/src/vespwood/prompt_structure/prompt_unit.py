@@ -282,10 +282,8 @@ class PromptUnit:
     @property
     def is_awaited(self) -> bool:
         if self._content is None or len(self._content) == 0:
-            print("Content is None or empty")
             return True
         if any([(isinstance(block, ToolCall) and block.result is None) for block in self._content]):
-            print("Tool Call Result pending")
             return True
         return False
 

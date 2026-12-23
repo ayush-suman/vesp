@@ -64,7 +64,7 @@ class AsyncExecutor(Executor):
         if diff := validator_list - validator_names:
             raise MissingValidatorError(*diff)
 
-        structures_list = set(filter(lambda s: isinstance(s, str), prompt_structure.structures or []))
+        structures_list = set(prompt_structure.structures or [])
         structure_names = set(map(lambda s: s.name, self._structures))
         if diff := structures_list - structure_names:
             raise MissingStructureError(diff)
@@ -104,9 +104,9 @@ class AsyncExecutor(Executor):
 
         structures = self._structures + inplace_structures
 
-        message_list = MessageList.from_prompt_structure(prompt_structure, args=args, structures=structures, extras=extras)
+        message_list = MessageList.from_prompt_structure(prompt_structure, args=args, extras=extras)
 
-        messages, args, _awaited_prompt = message_list.get_messages()
+        messages, args, _awaited_prompt = message_list.get_messages(structures=self.structures)
 
         while _awaited_prompt:    
             print([m.role for m in messages])
@@ -175,7 +175,7 @@ class AsyncExecutor(Executor):
                     print("StopGeneration exception encountered. Stopping generation.")
                     break
 
-                messages, args, _awaited_prompt = message_list.get_messages()
+                messages, args, _awaited_prompt = message_list.get_messages(structures=self.structures)
             except StopGeneration as e:
                 break
 

@@ -45,7 +45,7 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
         return "__class__" in self.extras and "__object__" in self.extras and getattr(self.extras["__object__"], "__class__", None) == self.extras["__class__"]
 
 
-    def __getattr__(self, name):
+    def __getattr__(self, name) -> FormatObject | None:
         return self.__getitem__(name)
         
     
@@ -53,15 +53,9 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
         return self.__contains__(name)
     
 
-    def __getitem__(self, key: str):
+    def __getitem__(self, key: str) -> FormatObject | None:
         if key.startswith("_"):
             return None
-        
-        if "?" in key:
-            base_key, extra_key = key.split("?", 1)
-            object = self if base_key == "" else self.__getitem__(base_key)
-            if object is None: return None
-            return object.extras.get(extra_key, None)
 
         if "#" in key:
             key, index = get_key_index(key)
@@ -77,14 +71,7 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
         return None
     
 
-    def __setitem__(self, key: str, value):
-        if "?" in key:
-            base_key, extra_key = key.split("?", 1)
-            object = self if base_key == "" else self.__getitem__(base_key)
-            if object is None:
-                raise ValueError(f"To set {value} to {extra_key} at {base_key}, there should be some value present at {base_key}")
-            return object.extras.__setitem__(extra_key, value)
-        
+    def __setitem__(self, key: str, value: FormatObject | None):
         if value is not None and not isinstance(value, FormatObject):
             raise ValueError("Only instances of FormatObject can be assigned to FormatKeys")
 
@@ -112,11 +99,14 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
 
     def get_params(self, keys: Params) -> PromptMapping:
         params = PromptMapping({})
+        a = self[""]
         for k in keys:
-            if isinstance(k, str): params[k] = self[k]
+            value = self[k]
+            if isinstance(k, str): params[k] = value.normalized if value is not None else None
             else:
                 key, alias = next(iter(k.items()))
-                params[alias] = self[key]
+                value = self[key]
+                params[alias] = value.normalized if value is not None else None
         return params
     
 

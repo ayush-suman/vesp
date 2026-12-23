@@ -352,7 +352,6 @@ class _Prompt(Message):
     def _args_from_structured(self) -> dict[str, Any]:
         new_args = {}
         if self.schema:
-            self.load_with_schema(self.schema)
             if self._saves:
                 for key in self._saves:
                     new_args.update({self._saves[key]: get_arg(self._structured, key)})
