@@ -82,5 +82,14 @@ class Executor(ABC):
         ...
 
     @abstractmethod
-    def resume_with(self, run_restore_data: RunRestoreData) -> Run:
+    def resume_with(
+        self, 
+        name: str, 
+        description: str | None, 
+        prompt_structure: PromptStructure, 
+        restore_data: RunRestoreData,
+        generator_factory: Callable[[], Generator], 
+        *, 
+        interceptors: list[Interceptor]
+    ):
         ...

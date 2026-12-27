@@ -41,3 +41,9 @@ class File(Block):
 
     def copy(self) -> File:
         return File(id=self._id, filename=self._filename, url=self._url, data=self._data, static=self.static)
+
+    def __repr__(self):
+        return f"File: {self.filename}"
+
+    def __str__(self):
+        return f"File: {self.filename}"

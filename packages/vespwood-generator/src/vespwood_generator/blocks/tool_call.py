@@ -45,3 +45,9 @@ class ToolCall(Block):
             result=copy(self.result) if self.result is not None else None,
             static=self.static
         )
+
+    def __repr__(self):
+        return f"Tool: {self.name}({self.arguments}) -> {self.result}"
+
+    def __str__(self):
+        return f"Tool: {self.name}({self.arguments}) -> {self.result}"

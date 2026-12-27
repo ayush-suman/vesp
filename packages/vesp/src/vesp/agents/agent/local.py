@@ -6,13 +6,13 @@ from urllib.parse import urlparse
 import uuid
 
 from vesp.agents.agent.agent import AgentLike, Agent
-from vesp.invokation import Invokation
+from vesp.invokation import Invokation, InvokationRestoreData
 from vespwood import (
     Generator, Interceptor, 
     PromptStructure, Executor, AsyncExecutor, 
     Schema, Tool, Hook, Validator
 )
-from vespwood.run import Run
+from vespwood.run import Run, RunRestoreData
 
 
 A = ParamSpec("A")
@@ -109,10 +109,17 @@ def agent(
                 super().__init__(*args, **kwargs)
 
             def __call__(self: AgentLike[P, O], generator_factory: Callable[[], Generator], interceptors: list[Interceptor], *args: P.args, **kwargs: P.kwargs) -> Invokation[O]:
-                def invoke(prepared_args: dict[str, Any]):
+                def invokable(prepared_args: dict[str, Any]):
                     return self._executor.execute(self._name, self._description, self._prompt_structure, prepared_args, generator_factory, interceptors=interceptors)
-                return super().__call__(invoke, *args, **kwargs)
-            
+                return super().__call__(invokable, *args, **kwargs)
+
+
+            def resume(self, invokation: Invokation, generator_factory: Callable[[], Generator], interceptors: list[Interceptor]) -> Invokation[O]:
+                def resumable(run_restore_data: RunRestoreData) -> Run:
+                    return self._executor.resume_with(self._name, self._description, self._prompt_structure, run_restore_data, generator_factory, interceptors=interceptors)
+                def invokable(prepared_args: dict[str, Any]) -> Run:
+                    return self._executor.execute(self._name, self._description, self._prompt_structure, prepared_args, generator_factory, interceptors=interceptors)
+                return super().resume(resumable, invokable, invokation)
         
         AgentWrapper.__name__ = base.__name__
         AgentWrapper.__qualname__ = base.__qualname__

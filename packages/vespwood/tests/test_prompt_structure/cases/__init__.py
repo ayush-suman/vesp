@@ -11,7 +11,7 @@ cases = [
             [
                 Message("assistant", Text("{\"analysis\": \"abc\", \"change_required\": true}")),
                 Message("assistant", Text("{\"analysis\": \"abc\", \"change_required\": true}")),
-                Message("assistant", Text("{\"analysis\": \"abc\", \"change_required\": true}"))
+                Message("assistant", Text("{\"analysis\": \"abc\", \"change_required\": false}"))
             ], [Text("Fail")]
         )
     ]) * { "file_name": _PRE + "test_agent_1.json", "args": { "change_required": True }},

@@ -67,3 +67,10 @@ class Message:
         if isinstance(tool, str):
             return [block for block in self.content if isinstance(block, ToolCall) and block.name == tool]
         return [block for block in self.content if block.name == tool.name]
+
+
+    def __repr__(self):
+        return f"{self.role}: {self.content}"
+
+    def __str__(self):
+        return f"{self.role}: {self.content}"

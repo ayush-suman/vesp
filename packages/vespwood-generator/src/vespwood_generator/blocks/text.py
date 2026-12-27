@@ -19,3 +19,9 @@ class Text(Block):
 
     def __eq__(self, value: Text):
         return str(self.text) == str(value.text)
+
+    def __repr__(self):
+        return self.text
+
+    def __str__(self):
+        return self.text

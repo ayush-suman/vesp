@@ -35,3 +35,10 @@ class Image(Block):
 
     def copy(self) -> Image:
         return Image(id=self._id, url=self._url, data=self._data, static=self.static)
+
+    def __repr__(self):
+        return f"Image: {self.id}"
+
+    def __str__(self):
+        return f"File: {self.filename}"
+    

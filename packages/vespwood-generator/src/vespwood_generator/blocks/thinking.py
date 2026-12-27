@@ -28,3 +28,9 @@ class Thinking(Block):
 
     def copy(self) -> Thinking:
         return Thinking(self._signature, self._id, self._summary, static=self.static)
+
+    def __repr__(self):
+        return f"Thinking: {self.summary}"
+
+    def __str__(self):
+        return f"Thinking: {self.summary}"

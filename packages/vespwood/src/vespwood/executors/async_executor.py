@@ -78,7 +78,7 @@ class AsyncExecutor(Executor):
         args: dict[str, Any], 
         generator_factory: Callable[[], Generator], 
         *, 
-        extras: dict[str, Any],
+        extras: dict[str, Any] | None = None,
         interceptors: Sequence[Interceptor] = ()
     ):
         generator = generator_factory()
@@ -109,7 +109,6 @@ class AsyncExecutor(Executor):
         messages, args, _awaited_prompt = message_list.get_messages(structures=self.structures)
 
         while _awaited_prompt:    
-            print([m.role for m in messages])
             try:
                 awaited_prompt = _Prompt.from_prompt_unit(
                     _awaited_prompt,
@@ -179,33 +178,6 @@ class AsyncExecutor(Executor):
             except StopGeneration as e:
                 break
 
-    
-    def __start_run__(
-        executor, 
-        name: str, 
-        description: str | None, 
-        prompt_structure: PromptStructure, 
-        args: dict[str, Any], 
-        generator_factory: Callable[[], Generator], 
-        *, 
-        extras: dict[str, Any],
-        interceptors: Sequence[Interceptor] = ()
-    ) -> Run:
-        class AsyncRun(Run):
-            def run(self, args: dict[str, Any], *, extras: dict[str, Any] = {}):
-                return executor.__complete__(
-                    name, 
-                    description, 
-                    prompt_structure, 
-                    args, 
-                    generator_factory, 
-                    extras=extras, 
-                    interceptors=interceptors
-                )
-
-        return AsyncRun(args, extras=extras)
-    
-
     def execute(
         self, 
         name: str, 
@@ -214,27 +186,48 @@ class AsyncExecutor(Executor):
         args: dict[str, Any], 
         generator_factory: Callable[[], Generator],
         *, 
-        extras: dict[str, Any] | None = None,
         interceptors: Sequence[Interceptor] = ()
     ) -> Run:
-        print("Extras", extras)
         if prompt_structure.params:
             params = set(map(lambda p: p if isinstance(p, str) else list(p)[0], prompt_structure.params))
             if diff := params - set(args):
                 raise MissingParamError(*diff)
-        return self.__start_run__(
-            name, 
-            description, 
-            prompt_structure, 
-            args, 
-            generator_factory, 
-            extras=extras, 
-            interceptors=interceptors
-        )
+        class AsyncRun(Run):
+            def run(run_self, args: dict[str, Any], *, extras: dict[str, Any] | None = None):
+                return self.__complete__(
+                    name, 
+                    description, 
+                    prompt_structure, 
+                    args, 
+                    generator_factory, 
+                    interceptors=interceptors
+                )
+        return AsyncRun(args)
 
-    def resume_with(self, run_restore_data: RunRestoreData, generator_factory: Callable[[], Generator], *, interceptors: list[Interceptor]) -> Run:
-        # TODO:
-        ...
+
+    def resume_with(
+        self, 
+        name: str, 
+        description: str | None, 
+        prompt_structure: PromptStructure, 
+        restore_data: RunRestoreData, 
+        generator_factory: Callable[[], Generator], 
+        *, 
+        interceptors: list[Interceptor]
+    ):
+        class AsyncRun(Run):
+            def run(run_self, args: dict[str, Any], *, extras: dict[str, Any] | None = None):
+                return self.__complete__(
+                    name, 
+                    description, 
+                    prompt_structure, 
+                    args, 
+                    generator_factory, 
+                    extras=extras,
+                    interceptors=interceptors
+                )
+        return AsyncRun.from_restore_data(restore_data)
+    
 
 
 
