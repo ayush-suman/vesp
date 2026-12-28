@@ -33,28 +33,31 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
     async def on_invoke(self, invokation_id: str, args: tuple[Any], kwargs: dict[str, Any]):
         ...
 
+    async def on_sterile(self, invokation_id: str): 
+        ...
+
     async def on_run(self, invokation_id: str, run_id: str, args: dict[str, Any]) -> None:
         ...
 
     async def on_response(self, invokation_id: str, run_id: str, args: dict[str, Any], extras: dict[str, Any]) -> None:
         ...
 
-    async def on_pause(self, invokation_id: str, run_id: str, args: dict[str, Any], extras: dict[str, Any]) -> None:
+    async def on_pause(self, invokation_id: str, run_id: str) -> None:
         ...
 
-    async def on_resume(self, invokation_id: str, run_id: str, args: dict[str, Any], extras: dict[str, Any]) -> None:
+    async def on_resume(self, invokation_id: str, run_id: str) -> None:
         ...
 
     async def on_complete(self, invokation_id: str, run_id: str) -> None:
         ...
 
-    async def on_error(self, invokation_id: str, run_id: str, exception: Exception, args: dict[str, Any], extras: dict[str, Any]) -> None:
+    async def on_error(self, invokation_id: str, run_id: str, exception: Exception) -> None:
         ...
 
-    async def on_cancel(self, invokation_id: str, run_id: str, args: dict[str, Any], extras: dict[str, Any]) -> None:
+    async def on_cancel(self, invokation_id: str, run_id: str) -> None:
         ...
 
-    async def on_retry(self, invokation_id: str, run_id: str, args: dict[str, Any], extras: dict[str, Any]) -> None:
+    async def on_retry(self, invokation_id: str, run_id: str, args: dict[str, Any]) -> None:
         ...
 
     def handle_responses(self, **kwargs) -> O:
@@ -76,11 +79,11 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
 
         def on_args(prepared_args: dict[str, Any]):
             run = invokable(prepared_args)
-            run.add_on_pause_callback(agent.on_pause)
-            run.add_on_resume_callback(agent.on_resume)
-            run.add_on_error_callback(agent.on_error)
-            run.add_on_cancel_callback(agent.on_cancel)
-            run.add_on_retry_callback(agent.on_retry)
+            run.add_on_pause_callback(partial(agent.on_pause, invokation.id))
+            run.add_on_resume_callback(partial(agent.on_resume, invokation.id))
+            run.add_on_error_callback(partial(agent.on_error, invokation.id))
+            run.add_on_cancel_callback(partial(agent.on_cancel, invokation.id))
+            run.add_on_retry_callback(partial(agent.on_retry, invokation.id))
             invokation.promise_output(run)
         
         if inspect.isgeneratorfunction(self.prepare_args): 

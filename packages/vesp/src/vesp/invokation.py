@@ -23,7 +23,7 @@ class InvokationRestoreData(TypedDict):
     args: tuple[Any]
     kwargs: dict[str, Any]
     outputs: list[OutputRestoreData]
-    state: Literal["PENDING", "COMPLETED"]
+    state: Literal["FERTILE", "STERILE"]
 
 
 class Invokation(Awaitable[list[_O | None]], Generic[_O]):
@@ -62,6 +62,10 @@ class Invokation(Awaitable[list[_O | None]], Generic[_O]):
             self.promise_complete()
         return self
 
+
+    @property
+    def id(self) -> str:
+        return self._id
 
     @property
     def runs(self) -> list[Run]:

@@ -26,7 +26,6 @@ class RunState(Enum):
     CANCELLING = 7
     CANCELLED = 8
     COMPLETED = 9
-    
 
 
 class Run(Awaitable[dict[str, Any] | None]):
@@ -34,12 +33,12 @@ class Run(Awaitable[dict[str, Any] | None]):
         self._id = uuid.uuid7().hex
         self._on_response_callbacks: list[Callable[[dict[str, Any]], None | Awaitable[None]]] = []
         self._on_restart_callbacks: list[Callable[[dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_pause_callbacks: list[Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_resume_callbacks: list[Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_cancel_callbacks: list[Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_retry_callbacks: list[Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_error_callbacks: list[Callable[[Exception, dict[str, Any], dict[str, Any]], None | Awaitable[None]]] = []
-        self._on_complete_callbacks: list[Callable[[dict[str, Any]], None]] = []
+        self._on_pause_callbacks: list[Callable[[], None | Awaitable[None]]] = []
+        self._on_resume_callbacks: list[Callable[[], None | Awaitable[None]]] = []
+        self._on_cancel_callbacks: list[Callable[[], None | Awaitable[None]]] = []
+        self._on_retry_callbacks: list[Callable[[], None | Awaitable[None]]] = []
+        self._on_error_callbacks: list[Callable[[Exception], None | Awaitable[None]]] = []
+        self._on_complete_callbacks: list[Callable[[], None]] = []
         self._state: RunState = RunState.READY
         self._lock: asyncio.Lock = asyncio.Lock()
         self._initial_args = deepcopy(args)
@@ -106,7 +105,7 @@ class Run(Awaitable[dict[str, Any] | None]):
                 self._stashed_args = args
                 self._stashed_extras = extras
                 await invoke_funcs(self._on_response_callbacks, self._stashed_args, self._stashed_extras)
-            await invoke_funcs(self._on_complete_callbacks, self._stashed_args)
+            await invoke_funcs(self._on_complete_callbacks)
             self._future.set_result(self._stashed_args)
             print("run complete. invoking on complete callbacks")
         except asyncio.CancelledError as e:
@@ -114,7 +113,7 @@ class Run(Awaitable[dict[str, Any] | None]):
         except Exception as e:
             print("Error", e)
             self._future.set_exception(e)
-            await invoke_funcs(self._on_error_callbacks, e, self._stashed_args, self._stashed_extras)
+            await invoke_funcs(self._on_error_callbacks, e)
             self._state = RunState.ERROR
 
     
@@ -143,7 +142,7 @@ class Run(Awaitable[dict[str, Any] | None]):
                 if self._task is not None and not self._task.cancelled() and not self._task.done():
                     await self._task.cancel()
             self._state = RunState.PAUSED
-            await invoke_funcs(self._on_pause_callbacks, self._stashed_args, self._stashed_extras)
+            await invoke_funcs(self._on_pause_callbacks)
         asyncio.create_task(_pause())
         return True
 
@@ -159,7 +158,7 @@ class Run(Awaitable[dict[str, Any] | None]):
                 if self._task is not None and not self._task.cancelled() and not self._task.done():
                     await self._task.cancel()
                 self._state = RunState.CANCELLED
-                await invoke_funcs(self._on_cancel_callbacks, self._stashed_args, self._stashed_extras)
+                await invoke_funcs(self._on_cancel_callbacks)
         asyncio.create_task(_cancel())
         return True
 
@@ -174,7 +173,7 @@ class Run(Awaitable[dict[str, Any] | None]):
             self._state = RunState.RESUMING
             async with self._lock:
                 self._task = asyncio.create_task(self.__run__())
-                Run._invoke_callbacks(self._on_resume_callbacks, self._stashed_args, self._stashed_extras) 
+                Run._invoke_callbacks(self._on_resume_callbacks) 
         asyncio.create_task(_resume())
 
 
@@ -185,7 +184,7 @@ class Run(Awaitable[dict[str, Any] | None]):
             async with self._lock:
                 self._future = asyncio.get_event_loop().create_future()
                 self._task = asyncio.create_task(self.__run__())
-                Run._invoke_callbacks(self._on_retry_callbacks, self._stashed_args, self._stashed_extras)
+                Run._invoke_callbacks(self._on_retry_callbacks)
         asyncio.create_task(_retry())
 
 
@@ -200,34 +199,34 @@ class Run(Awaitable[dict[str, Any] | None]):
                 Run._invoke_callbacks(self._on_restart_callbacks, self._stashed_args)
         asyncio.create_task(_restart())
 
-    def add_on_response_callback(self, on_response_callback: Callable[[dict[str, Any]], None | Awaitable[None]]):
+    def add_on_response_callback(self, on_response_callback: Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
         self._on_response_callbacks.append(on_response_callback)
 
     def add_on_restart_callback(self, on_restart_callback: Callable[[dict[str, Any]], None | Awaitable[None]]): 
         self._on_restart_callbacks.append(on_restart_callback)
 
 
-    def add_on_pause_callback(self, on_pause_callback: Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
+    def add_on_pause_callback(self, on_pause_callback: Callable[[], None | Awaitable[None]]):
         self._on_pause_callbacks.append(on_pause_callback)
 
 
-    def add_on_resume_callback(self, on_resume_callback: Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
+    def add_on_resume_callback(self, on_resume_callback: Callable[[], None | Awaitable[None]]):
         self._on_resume_callbacks.append(on_resume_callback)
 
 
-    def add_on_cancel_callback(self, on_cancel_callback: Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
+    def add_on_cancel_callback(self, on_cancel_callback: Callable[[], None | Awaitable[None]]):
         self._on_cancel_callbacks.append(on_cancel_callback)
 
 
-    def add_on_error_callback(self, on_error_callback: Callable[[Exception, dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
+    def add_on_error_callback(self, on_error_callback: Callable[[Exception], None | Awaitable[None]]):
         self._on_error_callbacks.append(on_error_callback)
 
 
-    def add_on_retry_callback(self, on_retry_callback: Callable[[dict[str, Any], dict[str, Any]], None | Awaitable[None]]):
+    def add_on_retry_callback(self, on_retry_callback: Callable[[], None | Awaitable[None]]):
         self._on_retry_callbacks.append(on_retry_callback)
 
 
-    def add_on_complete_callback(self, on_complete_callback: Callable[[dict[str, Any]], None | Awaitable[None]]): 
+    def add_on_complete_callback(self, on_complete_callback: Callable[[], None | Awaitable[None]]): 
         self._on_complete_callbacks.append(on_complete_callback)
 
 
