@@ -30,7 +30,7 @@ class RunState(Enum):
 
 class Run(Awaitable[dict[str, Any] | None]):
     def __init__(self, args: dict[str, Any], *, extras: dict[str, Any] = {}):
-        self._id = uuid.uuid7().hex
+        self._id = uuid.uuid4().hex
         self._on_response_callbacks: list[Callable[[dict[str, Any]], None | Awaitable[None]]] = []
         self._on_restart_callbacks: list[Callable[[dict[str, Any]], None | Awaitable[None]]] = []
         self._on_pause_callbacks: list[Callable[[], None | Awaitable[None]]] = []
