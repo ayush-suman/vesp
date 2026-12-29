@@ -28,7 +28,7 @@ class InvokationRestoreData(TypedDict):
 
 class Invokation(Awaitable[list[_O | None]], Generic[_O]):
     def __init__(self, args: tuple, kwargs: dict[str, Any]):
-        self._id: str = uuid.uuid7().hex
+        self._id: str = uuid.uuid4().hex
         self._runs: list[Run] = []
         self._outputs: list[asyncio.Future[_O]] = []
         self._args = args

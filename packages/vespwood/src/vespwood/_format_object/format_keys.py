@@ -67,6 +67,9 @@ class FormatKeys(dict[str, FormatObject | None], FormatObject):
             
         if key in self: 
             return dict.__getitem__(self, key)
+        elif self.is_class_object:
+            if hasattr(self.extras["__object__"], key):
+                return getattr(self.extras["__object__"], key)
 
         return None
     
