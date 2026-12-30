@@ -105,9 +105,9 @@ class Invokation(Awaitable[list[_O | None]], Generic[_O]):
                     await invoke_funcs(self._on_output_callbacks, result)
                 except Exception as e:
                     output_future.set_exception(e)
-            run.add_on_complete_callback(on_run_complete)
+            run.add_on_complete_callback(lambda: on_run_complete(run.stashed_args))
 
-            async def on_run_error(e, *_):
+            async def on_run_error(e):
                 output_future.set_exception(e)
             run.add_on_error_callback(on_run_error)
             asyncio.create_task(invoke_funcs(self._on_output_promise_callbacks, output_future))

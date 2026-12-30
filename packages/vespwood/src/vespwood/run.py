@@ -125,6 +125,14 @@ class Run(Awaitable[dict[str, Any] | None]):
     def state(self) -> RunState:
         return self._state
 
+    @property
+    def stashed_args(self):
+        return self._stashed_args
+
+    @property
+    def stashed_extras(self):
+        return self._stashed_extras
+
 
     @staticmethod
     def _invoke_callbacks(callbacks: list[Callable], *args: tuple[Any]):
