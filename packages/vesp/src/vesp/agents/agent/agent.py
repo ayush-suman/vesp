@@ -57,8 +57,12 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
     async def on_cancel(self, invokation_id: str, run_id: str) -> None:
         ...
 
-    async def on_retry(self, invokation_id: str, run_id: str, args: dict[str, Any]) -> None:
+    async def on_retry(self, invokation_id: str, run_id: str) -> None:
         ...
+
+    async def on_restart(self, invokation_id: str, run_id: str, args: dict[str, Any]) -> None:
+        ...
+
 
     def handle_responses(self, **kwargs) -> O:
         return kwargs
@@ -79,11 +83,12 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
 
         def on_args(prepared_args: dict[str, Any]):
             run = invokable(prepared_args)
-            run.add_on_pause_callback(partial(agent.on_pause, invokation.id))
-            run.add_on_resume_callback(partial(agent.on_resume, invokation.id))
-            run.add_on_error_callback(partial(agent.on_error, invokation.id))
-            run.add_on_cancel_callback(partial(agent.on_cancel, invokation.id))
-            run.add_on_retry_callback(partial(agent.on_retry, invokation.id))
+            run.add_on_pause_callback(partial(agent.on_pause, invokation.id, run.id))
+            run.add_on_resume_callback(partial(agent.on_resume, invokation.id, run.id))
+            run.add_on_error_callback(partial(agent.on_error, invokation.id, run.id))
+            run.add_on_cancel_callback(partial(agent.on_cancel, invokation.id, run.id))
+            run.add_on_retry_callback(partial(agent.on_retry, invokation.id, run.id))
+            run.add_on_restart_callback(partial(agent.on_restart, invokation.id, run.id))
             invokation.promise_output(run)
         
         if inspect.isgeneratorfunction(self.prepare_args): 
@@ -135,20 +140,22 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
 
         for output in restore_data["outputs"]:
             run = resumable(output["run"])
-            run.add_on_pause_callback(partial(self.on_pause, invokation.id))
-            run.add_on_resume_callback(partial(self.on_resume, invokation.id))
-            run.add_on_error_callback(partial(self.on_error, invokation.id))
-            run.add_on_cancel_callback(partial(self.on_cancel, invokation.id))
-            run.add_on_retry_callback(partial(self.on_retry, invokation.id))
+            run.add_on_pause_callback(partial(self.on_pause, invokation.id, run.id))
+            run.add_on_resume_callback(partial(self.on_resume, invokation.id, run.id))
+            run.add_on_error_callback(partial(self.on_error, invokation.id, run.id))
+            run.add_on_cancel_callback(partial(self.on_cancel, invokation.id, run.id))
+            run.add_on_retry_callback(partial(self.on_retry, invokation.id, run.id))
+            run.add_on_restart_callback(partial(self.on_restart, invokation.id, run.id))
             invokation.promise_output(run)
 
         def on_args(prepared_args: dict[str, Any]):
             run = invokable(prepared_args)
-            run.add_on_pause_callback(partial(self.on_pause, invokation.id))
-            run.add_on_resume_callback(partial(self.on_resume, invokation.id))
-            run.add_on_error_callback(partial(self.on_error, invokation.id))
-            run.add_on_cancel_callback(partial(self.on_cancel, invokation.id))
-            run.add_on_retry_callback(partial(self.on_retry, invokation.id))
+            run.add_on_pause_callback(partial(self.on_pause, invokation.id, run.id))
+            run.add_on_resume_callback(partial(self.on_resume, invokation.id, run.id))
+            run.add_on_error_callback(partial(self.on_error, invokation.id, run.id))
+            run.add_on_cancel_callback(partial(self.on_cancel, invokation.id, run.id))
+            run.add_on_retry_callback(partial(self.on_retry, invokation.id, run.id))
+            run.add_on_restart_callback(partial(self.on_restart, invokation.id, run.id))
             invokation.promise_output(run)
         
         if inspect.isgeneratorfunction(self.prepare_args): 

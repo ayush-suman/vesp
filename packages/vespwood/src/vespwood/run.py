@@ -92,6 +92,9 @@ class Run(Awaitable[dict[str, Any] | None]):
         elif instance._state == RunState.ERROR:
             instance._future.set_exception(restore_data["error"])
 
+    @property
+    def id(self) -> str:
+        return self._id
 
     @property
     def stashed_data(self) -> tuple[dict[str, Any], dict[str, Any]]:
