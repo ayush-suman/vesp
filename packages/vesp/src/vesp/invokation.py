@@ -2,7 +2,7 @@ from __future__ import annotations
 from abc import abstractmethod
 import asyncio
 import inspect
-from typing import Any, Awaitable, Callable, Literal, TypeAlias, TypeVar, Generic, TypedDict, Self
+from typing import Any, Awaitable, Callable, Literal, TypeVar, Generic, TypedDict, Self
 import uuid
 from vesp._utils.invoke_funcs import invoke_funcs
 from vesp.errors import InvalidStateError
@@ -83,7 +83,7 @@ class Invokation(Awaitable[list[_O | None]], Generic[_O]):
 
 
     @abstractmethod
-    def post_run_callback(post_run_args: dict[str, Any]) -> _O | Awaitable[_O]:
+    def post_run_callback(self, post_run_args: dict[str, Any]) -> _O | Awaitable[_O]:
         ...
 
 

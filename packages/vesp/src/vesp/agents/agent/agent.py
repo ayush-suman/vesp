@@ -70,7 +70,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
         agent = cast(Agent[P, O_co], self)
 
         class AgentInvokation(Invokation[O]):
-            def post_run_callback(post_run_args):
+            def post_run_callback(self, post_run_args):
                 handle_responses = suppliment(agent.handle_responses, **post_run_args)
                 return handle_responses()
 
