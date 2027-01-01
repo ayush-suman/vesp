@@ -126,7 +126,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
                     on_args(a)
             invokation.promise_complete()
 
-        invokation.add_on_output_callback(agent.on_complete)
+        invokation.add_on_output_callback(lambda o, r: agent.on_complete(invokation.id, r.id, o))
         return invokation
         
 
@@ -193,7 +193,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
                     on_args(a)
             invokation.promise_complete()
 
-        invokation.add_on_output_callback(partial(self.on_complete, invokation.id))
+        invokation.add_on_output_callback(lambda o, r: self.on_complete(invokation.id, r.id, o))
     
 
     

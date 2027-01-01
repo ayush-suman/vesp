@@ -102,7 +102,7 @@ class Invokation(Awaitable[list[_O | None]], Generic[_O]):
                     if inspect.isawaitable(result):
                         result = await result
                     output_future.set_result(result)
-                    await invoke_funcs(self._on_output_callbacks, result)
+                    await invoke_funcs(self._on_output_callbacks, result, run)
                 except Exception as e:
                     output_future.set_exception(e)
             run.add_on_complete_callback(lambda: on_run_complete(run.stashed_args))
@@ -158,7 +158,7 @@ class Invokation(Awaitable[list[_O | None]], Generic[_O]):
         self._on_output_promise_callbacks.append(callback)
 
 
-    def add_on_output_callback(self, callback: Callable[[_O], None]):
+    def add_on_output_callback(self, callback: Callable[[_O, Run], None]):
         self._on_output_callbacks.append(callback)
 
 
