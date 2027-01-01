@@ -18,7 +18,7 @@ class Text(Block):
         return Text(self.text, static=self.static)
 
     def __eq__(self, value: Text):
-        return str(self.text) == str(value.text)
+        return isinstance(value, Text) and str(self.text) == str(value.text)
 
     def __repr__(self):
         return self.text
