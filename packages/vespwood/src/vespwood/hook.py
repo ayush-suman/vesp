@@ -54,8 +54,8 @@ def hook(func: AsyncHookFn[I] | HookFn[I] | None = None, *, name: str | None = N
             def on_response(self, message: Message, *args: I.args, **kwargs: I.kwargs) -> dict[str, Any] | Awaitable[dict[str, Any] | None]: 
                 return fn(message, *args, **kwargs)
     
-        Wrapper.__class__.__qualname__ = fn.__class__.__qualname__
-        Wrapper.__class__.__name__ = fn.__class__.__name__
+        Wrapper.__class__.__qualname__ = fn.__qualname__
+        Wrapper.__class__.__name__ = fn.__name__
         return Wrapper()
 
     if func:

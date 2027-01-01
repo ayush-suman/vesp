@@ -52,7 +52,7 @@ class Schema(type[T], Schematic, Generic[T]):
             _schemas_map = { s.name: s for s in schemas }
             s = _schemas_map.get(js["type"])
             if s is None:
-                return KeyError(js["type"])
+                raise KeyError(js["type"])
 
             s.__doc__ = js.get("description", s.__doc__)
             return s
@@ -131,7 +131,6 @@ class Schema(type[T], Schematic, Generic[T]):
 
     def load(cls, data: dict[str, Any]) -> T:
         def load_values(tp, payload: Any):
-            print(payload)
             if tp is Any:
                 return payload
 
@@ -198,28 +197,22 @@ def schema(cls: type[S], /, *, name: str | None = None, description: str | None 
 def schema(cls: None = None, /, *, name: str | None = None, description: str | None = None) -> Callable[[type[S]], Schema[S]]: ...
 
 def schema(cls: type[S] | None = None, /, *, name: str | None = None, description: str | None = None):
-    def wrapper(cls) -> Schema[S]: 
-        CombinedMeta = Schema
-        if cls.__bases__:
-            meta = [base.__class__ for base in cls.__bases__]
-            if not any(Schema in m.__mro__ for m in meta):
-                CombinedMeta = type("Schema", (Schema, *meta), {})
-            else: 
-                CombinedMeta = type("Schema", tuple(meta), {})
-        class Wrapper(cls, metaclass=CombinedMeta):
-            _name = name
-            _description = description
-            __doc__ = cls.__doc__
-            __name__ = cls.__name__
-            __qualname__ = cls.__qualname__
+    def wrapper(cls) -> Schema[S]:
+        meta = type(cls)
+        if Schema not in meta.__mro__:
+            meta = Schema if meta is type else type("Schema", (Schema, meta), {})
 
-        Wrapper.__class__.__name__ = cls.__class__.__name__
-        Wrapper.__class__.__qualname__ = cls.__class__.__qualname__
-        return Wrapper
-    
+        def body(ns):
+            ns["_name"] = name
+            ns["_description"] = description
+            ns["__doc__"] = cls.__doc__
+            ns["__module__"] = cls.__module__
+            ns["__qualname__"] = cls.__qualname__
+            if "__firstlineno__" in vars(cls):
+                ns["__firstlineno__"] = vars(cls)["__firstlineno__"]
+
+        return types.new_class(cls.__name__, (cls,), {"metaclass": meta}, body)
+
     if cls is None:
         return wrapper
     return wrapper(cls)
-
-
-    
