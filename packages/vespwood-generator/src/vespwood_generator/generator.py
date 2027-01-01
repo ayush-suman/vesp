@@ -46,6 +46,7 @@ class Generator(metaclass=GeneratorClass):
                     messages=[*messages, e.response],
                     args=args,
                     tools=tools,
+                    schema=schema,
                     continue_on_max_token=continue_on_max_token,
                     retry_on_rate_limit=retry_on_rate_limit,
                     retry_with_delay=retry_with_delay

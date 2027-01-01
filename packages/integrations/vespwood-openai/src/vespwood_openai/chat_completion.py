@@ -6,6 +6,7 @@ from openai import NOT_GIVEN, AsyncOpenAI, RateLimitError as OpenAIRateLimitErro
 
 from vespwood_generator import (
     message_converter, 
+    Text,
     Message,
     ToolCall, 
     Generator, 
@@ -15,7 +16,6 @@ from vespwood_generator import (
     MaxTokenLimitError, 
     StopGeneration
 )
-from vespwood_generator.blocks.text import Text
 
 
 
@@ -23,10 +23,10 @@ from vespwood_generator.blocks.text import Text
 def _openai_chat_completion_msg_converter(message: Message) -> list[dict[str, Any]]:
     msgs = []
     for block in message.content:
-        if isinstance(block, str):
+        if isinstance(block, Text):
             msgs.append({
                 "role": message.role,
-                "content": block
+                "content": block.text
             })
         elif isinstance(block, ToolCall):
             msgs.append({

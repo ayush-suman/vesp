@@ -4,6 +4,7 @@ import os
 from openai import NOT_GIVEN, AsyncOpenAI, RateLimitError as OpenAIRateLimitError
 from vespwood_generator import (
     message_converter,
+    Text,
     Message, 
     ToolCall, 
     Thinking,
@@ -13,16 +14,16 @@ from vespwood_generator import (
     RateLimitError, 
 
 )
-from vespwood_generator.blocks.text import Text
+
 
 
 @message_converter
 def _openai_response_msg_converter(prompt: Message):
     msgs = []
     for block in prompt.content:
-        if isinstance(block, str):
+        if isinstance(block, Text):
             t = "output_text" if prompt.role == "assistant" else "input_text"
-            content = { "type": t, "text": block }
+            content = { "type": t, "text": block.text }
             if len(msgs) == 0 or "content" not in msgs[-1]: 
                 msgs.append({
                     "role": "developer" if prompt.role == "system" else prompt.role, 
