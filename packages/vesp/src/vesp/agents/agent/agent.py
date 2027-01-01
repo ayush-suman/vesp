@@ -89,6 +89,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
             run.add_on_cancel_callback(partial(agent.on_cancel, invokation.id, run.id))
             run.add_on_retry_callback(partial(agent.on_retry, invokation.id, run.id))
             run.add_on_restart_callback(partial(agent.on_restart, invokation.id, run.id))
+            run.add_on_complete_callback(partial(agent.on_complete, invokation, run.id))
             invokation.promise_output(run)
         
         if inspect.isgeneratorfunction(self.prepare_args): 
@@ -126,7 +127,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
                     on_args(a)
             invokation.promise_complete()
 
-        invokation.add_on_output_callback(lambda o, r: agent.on_complete(invokation.id, r.id, o))
+        invokation.add_on_output_callback(lambda o, r: agent.on_output(invokation.id, r.id, o))
         return invokation
         
 
@@ -146,6 +147,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
             run.add_on_cancel_callback(partial(self.on_cancel, invokation.id, run.id))
             run.add_on_retry_callback(partial(self.on_retry, invokation.id, run.id))
             run.add_on_restart_callback(partial(self.on_restart, invokation.id, run.id))
+            run.add_on_complete_callback(partial(self.on_complete, invokation, run.id))
             invokation.promise_output(run)
 
         def on_args(prepared_args: dict[str, Any]):
@@ -156,6 +158,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
             run.add_on_cancel_callback(partial(self.on_cancel, invokation.id, run.id))
             run.add_on_retry_callback(partial(self.on_retry, invokation.id, run.id))
             run.add_on_restart_callback(partial(self.on_restart, invokation.id, run.id))
+            run.add_on_complete_callback(partial(self.on_complete, invokation, run.id))
             invokation.promise_output(run)
         
         if inspect.isgeneratorfunction(self.prepare_args): 
@@ -193,7 +196,7 @@ class Agent(BaseAgent[Concatenate[Callable[[dict[str, Any]], Run], I], O]):
                     on_args(a)
             invokation.promise_complete()
 
-        invokation.add_on_output_callback(lambda o, r: self.on_complete(invokation.id, r.id, o))
+        invokation.add_on_output_callback(lambda o, r: self.on_output(invokation.id, r.id, o))
     
 
     
